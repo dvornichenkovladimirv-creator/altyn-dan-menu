@@ -550,3 +550,46 @@ function padStart_(s, n) {
   while (s.length < n) s = ' ' + s;
   return s;
 }
+
+// ---------- Самопроверка ----------
+// Запуск: в редакторе Apps Script выберите функцию diagnose и нажмите «Выполнить».
+// Результат появится внизу, в «Журнале выполнения».
+function diagnose() {
+  const out = [];
+  const props = PropertiesService.getScriptProperties();
+  ['TELEGRAM_TOKEN', 'OPENAI_KEY', 'WEBAPP_URL'].forEach((k) => {
+    out.push(k + ': ' + (props.getProperty(k) ? 'задан' : 'НЕ ЗАДАН (запустите меню «Настроить и подключить бота»)'));
+  });
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ['Итог', 'Расходы', 'Доходы', 'Выписки'].forEach((n) => {
+    out.push('Лист «' + n + '»: ' + (ss.getSheetByName(n) ? 'есть' : 'НЕТ'));
+  });
+
+  if (props.getProperty('TELEGRAM_TOKEN')) {
+    const me = tg_('getMe', {});
+    out.push('Бот: ' + (me.ok ? '@' + me.result.username : 'ОШИБКА токена: ' + me.description));
+    const w = tg_('getWebhookInfo', {}).result || {};
+    out.push('Telegram шлёт сообщения на: ' + (w.url || 'НИКУДА (адрес не задан)'));
+    out.push('Совпадает с адресом скрипта: ' + (w.url && w.url === props.getProperty('WEBAPP_URL') ? 'да' : 'НЕТ'));
+    out.push('Ожидают обработки: ' + (w.pending_update_count || 0) + ', последняя ошибка: ' + (w.last_error_message || 'нет'));
+  }
+
+  if (props.getProperty('OPENAI_KEY')) {
+    const r = UrlFetchApp.fetch('https://api.openai.com/v1/models/' + MODEL, {
+      headers: { Authorization: 'Bearer ' + props.getProperty('OPENAI_KEY') },
+      muteHttpExceptions: true,
+    });
+    out.push('OpenAI ключ и модель ' + MODEL + ': ' + (r.getResponseCode() === 200 ? 'работают' : 'ОШИБКА ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)));
+  }
+
+  // Тот же путь, что у команды /итог, но без Telegram-вебхука
+  try {
+    handleUpdate_({ message: { chat: { id: OWNER_CHAT_IDS[0] }, text: '/итог' } });
+    out.push('Тестовый /итог: отправлен в Telegram (проверьте чат с ботом)');
+  } catch (e) {
+    out.push('Тестовый /итог: ОШИБКА ' + e.message);
+  }
+
+  console.log(out.join('\n'));
+}
