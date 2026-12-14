@@ -530,7 +530,7 @@ function digits_(s) {
 }
 
 function num_(s) {
-  return parseFloat(String(s).replace(/[\s  ]/g, '').replace(',', '.')) || 0;
+  return parseFloat(String(s).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) || 0;
 }
 
 function money_(n) {
