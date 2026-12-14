@@ -211,7 +211,7 @@ function saveChecks_(docs) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('Расходы');
     const rows = dataRows_(sheet, 8);
-    const startIso = toIso_(ss.getSheetByName('Итог').getRange('B4').getDisplayValue());
+    const periods = periods_(ss);
     const knownFp = {};
     const knownDateSum = {};
     rows.forEach((r) => {
@@ -247,7 +247,8 @@ function saveChecks_(docs) {
         d.buyer_iin ? 'да' : 'нет',
         'бот',
       ]);
-      added.push({ seller: d.seller, total: total, date: d.date, buyer_iin: d.buyer_iin, outOfPeriod: Boolean(startIso && d.date < startIso) });
+      const period = periodOf_(periods, d.date);
+      added.push({ seller: d.seller, total: total, date: d.date, buyer_iin: d.buyer_iin, outOfPeriod: !period, archive: period && period.name !== 'Итог' ? period.name : '' });
     });
 
     if (values.length) sheet.getRange(sheet.getLastRow() + 1, 1, values.length, 8).setValues(values);
@@ -291,7 +292,7 @@ function saveStatement_(st) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const incomeSheet = ss.getSheetByName('Доходы');
     const rows = dataRows_(incomeSheet, 6);
-    const startIso = toIso_(ss.getSheetByName('Итог').getRange('B4').getDisplayValue());
+    const periods = periods_(ss);
     const known = {};
     rows.forEach((r) => { known[String(r[5] || '').trim()] = true; });
 
@@ -301,7 +302,7 @@ function saveStatement_(st) {
     st.credits.forEach((c) => {
       const amount = Number(c.amount);
       if (!amount || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.date || ''))) return;
-      if (startIso && c.date < startIso) return; // до начала периода, уже посчитано ранее
+      if (!periodOf_(periods, c.date)) return; // вне учётных периодов, уже посчитано ранее
       const purpose = String(c.purpose || '');
       const p = purpose.toLowerCase();
       if (String(c.knp) === '342' || p.indexOf('собственных средств') !== -1) {
@@ -413,7 +414,8 @@ function buildMessages_(ctx, rows) {
     const lines = [];
     r.added.forEach((d) => {
       let line = '✅ ' + esc_(d.seller) + ': ' + money_(d.total) + ' (' + ru_(d.date) + ')';
-      if (d.outOfPeriod) line += ', дата до начала периода, в налог не входит';
+      if (d.outOfPeriod) line += ', дата вне учётного периода, в налог не входит';
+      else if (d.archive) line += ', учтён в листе «' + esc_(d.archive) + '»';
       else if (!d.buyer_iin) line += ', без вашего ИИН';
       lines.push(line);
     });
@@ -479,6 +481,82 @@ function buildMessages_(ctx, rows) {
 // Запускается по расписанию каждый понедельник в 9:00
 function weeklyReminder() {
   buildMessages_({ route: 'reminder', text: '' }, readSummary_()).forEach((text) => send_(OWNER_CHAT_IDS[0], text));
+}
+
+// ---------- Учётные периоды и переход на новый год ----------
+
+// Периоды берутся из листа «Итог» (текущий год) и архивных листов «Итог 2026» и т. п.:
+// начало в B4, конец в B7. Документ с датой из архивного периода попадает в его итог.
+function periods_(ss) {
+  return ss.getSheets()
+    .filter((sh) => /^Итог( \d{4})?$/.test(sh.getName()))
+    .map((sh) => {
+      const v = sh.getRange('B4:B7').getDisplayValues();
+      return { name: sh.getName(), from: toIso_(v[0][0]), to: toIso_(v[3][0]) || '9999-12-31' };
+    });
+}
+
+function periodOf_(periods, iso) {
+  return periods.filter((p) => p.from && iso >= p.from && iso <= p.to)[0] || null;
+}
+
+// Один раз запустите из редактора: 1 января в 9:00 бот сам перейдёт на новый год
+function installNewYear() {
+  removeTriggers_('newYear');
+  const itog = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Итог');
+  const year = Number(toIso_(itog.getRange('B4').getDisplayValue()).slice(0, 4)) + 1;
+  const at = new Date(year + '-01-01T09:00:00+05:00');
+  ScriptApp.newTrigger('newYear').timeBased().at(at).create();
+  console.log('Готово: переход на ' + year + ' год запланирован на 01.01.' + year + ' 9:00.');
+}
+
+// Сохраняет итог года на отдельном листе, присылает сводку и начинает новый год
+function newYear() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const itog = ss.getSheetByName('Итог');
+  const oldYear = Number(toIso_(itog.getRange('B4').getDisplayValue()).slice(0, 4));
+  const archiveName = 'Итог ' + oldYear;
+  // Переходим, только когда год периода уже закончился и архива ещё нет
+  if (Number(Utilities.formatDate(new Date(), TZ, 'yyyy')) <= oldYear || ss.getSheetByName(archiveName)) return;
+  const year = oldYear + 1;
+
+  const rows = readSummary_();
+  const get = (label) => {
+    const row = rows.filter((r) => r[0] === label)[0];
+    return (row && row[1]) || '—';
+  };
+  send_(OWNER_CHAT_IDS[0], [
+    '🎆 <b>Итог ' + oldYear + ' года</b>',
+    'Оборот за год: <b>' + esc_(get('Оборот с начала года, ₸')) + ' ₸</b>',
+    'Порог НДС: использовано ' + esc_(get('Использовано порога')),
+    '',
+    'Расчёт ИПН с ' + esc_(get('Начало периода')) + ' по ' + esc_(get('Конец периода')) + ':',
+    '• доходы: ' + esc_(get('Доходы за период, ₸')) + ' ₸',
+    '• расходы по чекам: ' + esc_(get('Расходы по чекам за период, ₸')) + ' ₸',
+    '• ИПН: ' + esc_(get('ИПН, ₸')) + ' ₸',
+    '• ранее начислено: ' + esc_(get('Ранее начислено по уведомлению, ₸')) + ' ₸',
+    '<b>Итого налог за ' + oldYear + ': ' + esc_(get('Итого к уплате, ₸')) + ' ₸</b>',
+    '',
+    'Итог сохранён на листе «' + archiveName + '». Чеки и выписку за декабрь можно присылать и сейчас: они попадут туда.',
+  ].join('\n'));
+
+  const archive = itog.copyTo(ss).setName(archiveName);
+  ss.setActiveSheet(archive);
+  ss.moveActiveSheet(ss.getSheets().length);
+
+  itog.getRange('B4').setValue(new Date(year, 0, 1, 12));
+  itog.getRange('B6').setValue(0);
+  itog.getRange('B7').setValue(new Date(year, 11, 31, 12));
+  itog.getRange('B25').setValue(0);
+  itog.getRange('A26').setValue('МРП ' + year + ', ₸');
+  SpreadsheetApp.flush();
+
+  send_(OWNER_CHAT_IDS[0], [
+    '📅 <b>Начат ' + year + ' год.</b> Налог и порог НДС считаются с 01.01.' + year + '.',
+    '• Впишите в таблицу МРП на ' + year + ' год (лист «Итог», строка «МРП ' + year + '»), сейчас там прошлогодний.',
+    '• Если по уведомлению за ' + year + ' год что-то уже начислено, впишите сумму в «Ранее начислено».',
+  ].join('\n'));
+  removeTriggers_('newYear');
 }
 
 // ---------- Telegram и OpenAI ----------

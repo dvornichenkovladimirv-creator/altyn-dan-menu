@@ -10,14 +10,31 @@ const fmtDate = (d) => [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((x, 
 const fmtNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const shown = (v) => (v instanceof Date ? fmtDate(v) : typeof v === 'number' ? fmtNum(v) : String(v).replace(/^'/, ''));
 
-function makeSheet(rows) {
+function makeSheet(rows, name) {
   return {
     rows,
+    name,
+    getName() { return this.name; },
+    setName(n) { this.name = n; sheets[n] = this; return this; },
+    copyTo() {
+      const copy = makeSheet(this.rows.map((r) => r.slice()), 'Копия');
+      sheetOrder.push(copy);
+      return copy;
+    },
     getLastRow() { return this.rows.length; },
     getRange(a, c, nr, nc) {
       const sheet = this;
       if (typeof a === 'string') {
-        if (a === 'B4') return { getDisplayValue: () => sheet.rows[3][1] };
+        const cell = (r, col) => ({
+          getDisplayValue: () => sheet.rows[r][col],
+          setValue: (v) => { sheet.rows[r][col] = shown(v); },
+        });
+        if (a === 'B4') return cell(3, 1);
+        if (a === 'B6') return cell(5, 1);
+        if (a === 'B7') return cell(6, 1);
+        if (a === 'B25') return cell(24, 1);
+        if (a === 'A26') return cell(25, 0);
+        if (a === 'B4:B7') return { getDisplayValues: () => sheet.rows.slice(3, 7).map((r) => [r[1]]) };
         if (a === 'A4:B31') return { getDisplayValues: () => sheet.rows.slice(3, 31) };
         throw new Error('range ' + a);
       }
@@ -37,6 +54,10 @@ const itogRows = () => {
   const r = Array.from({ length: 31 }, () => ['', '']);
   const put = (row, a, b) => { r[row - 1] = [a, b]; };
   put(4, 'Начало периода', '01.10.2026');
+  put(7, 'Конец периода', '31.12.2026');
+  put(25, 'Оборот с 1 января до начала периода, ₸', '16 965 558');
+  put(26, 'МРП 2026, ₸', '4 325');
+  put(29, 'Оборот с начала года, ₸', '22 476 288');
   put(6, 'Ранее начислено по уведомлению, ₸', '146 000');
   put(9, 'Доходы за период, ₸', '3 003 530');
   put(10, 'Расходы по чекам за период, ₸', '692 173');
@@ -53,8 +74,9 @@ const itogRows = () => {
   return r;
 };
 
+const sheetOrder = [];
 const sheets = {
-  'Итог': makeSheet(itogRows()),
+  'Итог': makeSheet(itogRows(), 'Итог'),
   'Расходы': makeSheet([
     ['Дата', 'Поставщик', 'БИН', 'Что', 'Сумма', 'ФП', 'ИИН', 'Добавлено'],
     ['22.10.2026', 'ТОО «Gazoil Trade»', '230240001864', 'Бензин', '13 273', '1147961608663', 'нет', 'вручную'],
@@ -65,6 +87,7 @@ const sheets = {
   ]),
   'Выписки': makeSheet([['Загружено', 'с', 'по', 'N', 'Сумма', 'Сверка']]),
 };
+for (const [n, sh] of Object.entries(sheets)) { sh.name = n; sheetOrder.push(sh); }
 
 // --- Имитация Telegram и OpenAI ---
 const sent = [];
@@ -103,17 +126,35 @@ const UrlFetchApp = {
   },
 };
 
+let nowYear = '2026';
+const triggers = [];
+const triggerBuilder = (fn) => {
+  const b = { timeBased: () => b, onWeekDay: () => b, atHour: () => b, inTimezone: () => b, everyMinutes: () => b, at: (d) => { b.when = d; return b; }, create: () => { triggers.push({ fn, when: b.when }); } };
+  return b;
+};
 const ctx = vm.createContext({
+  ScriptApp: {
+    getProjectTriggers: () => triggers.map((t) => ({ getHandlerFunction: () => t.fn, t })),
+    deleteTrigger: (x) => triggers.splice(triggers.indexOf(x.t), 1),
+    newTrigger: triggerBuilder,
+    WeekDay: { MONDAY: 'MONDAY' },
+  },
   console,
   JSON, Math, Date, String, Number, Array, Boolean, isNaN, parseFloat,
   SpreadsheetApp: {
-    getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheets[n], getUrl: () => 'https://docs.google.com/spreadsheets/d/X/edit' }),
+    getActiveSpreadsheet: () => ({
+      getSheetByName: (n) => sheetOrder.find((s) => s.name === n) || null,
+      getSheets: () => sheetOrder,
+      setActiveSheet: () => {},
+      moveActiveSheet: () => {},
+      getUrl: () => 'https://docs.google.com/spreadsheets/d/X/edit',
+    }),
     flush: () => {},
   },
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
   CacheService: { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: (k) => { delete cache[k]; } }) },
   LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
-  Utilities: { base64Encode: (b) => Buffer.from(b).toString('base64'), formatDate: () => '2026-12-14' },
+  Utilities: { base64Encode: (b) => Buffer.from(b).toString('base64'), formatDate: (d, tz, f) => (f === 'yyyy' ? nowYear : '2026-12-14') },
   UrlFetchApp,
 });
 vm.runInContext(code, ctx);
@@ -147,7 +188,7 @@ console.log('--- ответ на фото ---\n' + checkMsg);
 assert.match(checkMsg, /✅ ТОО «Gazoil Trade»: 10 994 ₸ \(14\.12\.2026\), без вашего ИИН/);
 assert.match(checkMsg, /↩️ Уже в таблице/);
 assert.match(checkMsg, /Не смог прочитать/);
-assert.match(checkMsg, /в налог не входит/);
+assert.match(checkMsg, /вне учётного периода, в налог не входит/);
 const exp = sheets['Расходы'].rows;
 assert.equal(exp.length, 4);
 assert.equal(JSON.stringify(exp[2]), JSON.stringify(['14.12.2026', 'ТОО «Gazoil Trade»', '230240001864', 'Бензин АИ-95', '10 994', '1152515235675', 'нет', 'бот']));
@@ -216,5 +257,38 @@ n = sent.length;
 ctx.pollUpdates();
 assert.equal(sent.length, n, 'повторный опрос не должен отвечать второй раз');
 assert.equal(cache.polling, undefined);
+
+// 11. Переход на 2027 год
+ctx.installNewYear();
+assert.equal(triggers.find((t) => t.fn === 'newYear').when.toISOString(), '2027-01-01T04:00:00.000Z');
+n = sent.length;
+ctx.newYear();
+assert.equal(sent.length, n, 'в декабре переход не срабатывает');
+nowYear = '2027';
+ctx.newYear();
+const [yearMsg, startMsg] = sent.slice(n).map((m) => m.text);
+console.log('\n--- итог года ---\n' + yearMsg + '\n\n' + startMsg);
+assert.match(yearMsg, /Итог 2026 года/);
+assert.match(yearMsg, /Оборот за год: <b>22 476 288 ₸/);
+assert.match(yearMsg, /Итого налог за 2026: 377 136 ₸/);
+assert.match(startMsg, /Начат 2027 год/);
+const archive = sheetOrder.find((s) => s.name === 'Итог 2026');
+assert.ok(archive, 'должен появиться лист «Итог 2026»');
+assert.equal(archive.rows[3][1], '01.10.2026');
+const cur = sheets['Итог'];
+assert.equal(cur.rows[3][1], '01.01.2027');
+assert.equal(cur.rows[6][1], '31.12.2027');
+assert.equal(cur.rows[5][1], '0');
+assert.equal(cur.rows[24][1], '0');
+assert.equal(cur.rows[25][0], 'МРП 2027, ₸');
+assert.equal(triggers.filter((t) => t.fn === 'newYear').length, 0);
+n = sent.length;
+ctx.newYear();
+assert.equal(sent.length, n, 'повторный запуск ничего не делает');
+
+// 12. Декабрьский чек, присланный в январе, попадает в «Итог 2026»
+openaiReply = { docs: [{ date: '2026-12-30', seller: 'ТОО «Траст»', seller_bin: '', items: 'Труба', total: 7200, fp: '999111', buyer_iin: true, readable: true }] };
+post({ chat: me, photo: [{ file_id: 'dec' }] });
+assert.match(lastTexts(1)[0], /учтён в листе «Итог 2026»/);
 
 console.log('\nВсе проверки пройдены');
