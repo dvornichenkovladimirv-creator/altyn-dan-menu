@@ -86,8 +86,9 @@ function doPost(e) {
   } catch (err) {
     console.error(err);
   }
-  // Ответ 200 без перенаправления, чтобы Telegram не присылал сообщение повторно
-  return HtmlService.createHtmlOutput('ok');
+  // Ничего не возвращаем: тогда Google отвечает Telegram кодом 200 сразу, без перенаправления.
+  // С ответом через ContentService или HtmlService Telegram получает 302, считает это ошибкой
+  // и присылает следующие сообщения с задержкой.
 }
 
 // Telegram может прислать одно сообщение дважды: обрабатываем каждое один раз
@@ -572,7 +573,11 @@ function diagnose() {
     const w = tg_('getWebhookInfo', {}).result || {};
     out.push('Telegram шлёт сообщения на: ' + (w.url || 'НИКУДА (адрес не задан)'));
     out.push('Совпадает с адресом скрипта: ' + (w.url && w.url === props.getProperty('WEBAPP_URL') ? 'да' : 'НЕТ'));
-    out.push('Ожидают обработки: ' + (w.pending_update_count || 0) + ', последняя ошибка: ' + (w.last_error_message || 'нет'));
+    const errAt = w.last_error_date
+      ? Utilities.formatDate(new Date(w.last_error_date * 1000), TZ, 'dd.MM.yyyy HH:mm')
+      : '';
+    out.push('Ожидают обработки: ' + (w.pending_update_count || 0));
+    out.push('Последняя ошибка: ' + (w.last_error_message ? w.last_error_message + ' (' + errAt + ')' : 'нет'));
   }
 
   if (props.getProperty('OPENAI_KEY')) {

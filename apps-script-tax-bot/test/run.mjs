@@ -108,7 +108,6 @@ const ctx = vm.createContext({
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
   CacheService: { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; } }) },
   LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
-  HtmlService: { createHtmlOutput: (s) => ({ body: s }) },
   Utilities: { base64Encode: (b) => Buffer.from(b).toString('base64'), formatDate: () => '2026-12-14' },
   UrlFetchApp,
 });
