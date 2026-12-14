@@ -49,6 +49,7 @@ function setupBot() {
   }
 
   const res = tg_('setWebhook', { url: url, drop_pending_updates: true, allowed_updates: ['message'] });
+  removeTriggers_('pollUpdates');
   installReminder_();
   ui.alert(res.ok
     ? 'Готово. Бот подключён к таблице, напоминание стоит на понедельник 9:00.\nОтправьте боту /итог для проверки.'
@@ -65,10 +66,14 @@ function checkWebhook() {
   SpreadsheetApp.getUi().alert(lines.join('\n'));
 }
 
-function installReminder_() {
+function removeTriggers_(handler) {
   ScriptApp.getProjectTriggers()
-    .filter((t) => t.getHandlerFunction() === 'weeklyReminder')
+    .filter((t) => t.getHandlerFunction() === handler)
     .forEach((t) => ScriptApp.deleteTrigger(t));
+}
+
+function installReminder_() {
+  removeTriggers_('weeklyReminder');
   ScriptApp.newTrigger('weeklyReminder')
     .timeBased()
     .onWeekDay(ScriptApp.WeekDay.MONDAY)
@@ -89,6 +94,41 @@ function doPost(e) {
   // Ничего не возвращаем: тогда Google отвечает Telegram кодом 200 сразу, без перенаправления.
   // С ответом через ContentService или HtmlService Telegram получает 302, считает это ошибкой
   // и присылает следующие сообщения с задержкой.
+}
+
+// ---------- Запасной режим: опрос раз в минуту ----------
+// Работает без веб-приложения и без его настроек доступа. Бот отвечает с задержкой до минуты.
+// Включение: в редакторе выберите функцию switchToPolling и нажмите «Выполнить».
+// Вернуться к мгновенным ответам: меню «Налоговый бот -> Настроить и подключить бота».
+function switchToPolling() {
+  tg_('deleteWebhook', { drop_pending_updates: false });
+  removeTriggers_('pollUpdates');
+  ScriptApp.newTrigger('pollUpdates').timeBased().everyMinutes(1).create();
+  installReminder_();
+  pollUpdates();
+  console.log('Готово: бот проверяет новые сообщения раз в минуту.');
+}
+
+function pollUpdates() {
+  const cache = CacheService.getScriptCache();
+  if (cache.get('polling')) return; // предыдущий запуск ещё работает
+  cache.put('polling', '1', 300);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const offset = Number(props.getProperty('UPDATE_OFFSET') || 0);
+    const res = tg_('getUpdates', { offset: offset, timeout: 0, allowed_updates: ['message'] });
+    if (!res.ok) throw new Error('Telegram: ' + res.description);
+    res.result.forEach((u) => {
+      props.setProperty('UPDATE_OFFSET', String(u.update_id + 1));
+      try {
+        handleUpdate_(u);
+      } catch (e) {
+        console.error(e);
+      }
+    });
+  } finally {
+    cache.remove('polling');
+  }
 }
 
 // Telegram может прислать одно сообщение дважды: обрабатываем каждое один раз

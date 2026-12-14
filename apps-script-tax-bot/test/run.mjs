@@ -68,6 +68,7 @@ const sheets = {
 
 // --- Имитация Telegram и OpenAI ---
 const sent = [];
+const pendingUpdates = [];
 const tgCalls = [];
 let openaiReply = null;
 const props = { TELEGRAM_TOKEN: 'T', OPENAI_KEY: 'K' };
@@ -85,6 +86,10 @@ const UrlFetchApp = {
       tgCalls.push({ method, payload });
       if (method === 'getFile') return ok({ ok: true, result: { file_path: 'photos/x.jpg' } });
       if (method === 'sendMessage') sent.push(payload);
+      if (method === 'getUpdates') {
+        const all = pendingUpdates.filter((u) => u.update_id >= (payload.offset || 0));
+        return ok({ ok: true, result: all });
+      }
       return ok({ ok: true, result: true });
     }
     if (url === 'https://api.openai.com/v1/chat/completions') {
@@ -106,7 +111,7 @@ const ctx = vm.createContext({
     flush: () => {},
   },
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
-  CacheService: { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; } }) },
+  CacheService: { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: (k) => { delete cache[k]; } }) },
   LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
   Utilities: { base64Encode: (b) => Buffer.from(b).toString('base64'), formatDate: () => '2026-12-14' },
   UrlFetchApp,
@@ -200,5 +205,16 @@ ctx.weeklyReminder();
 assert.equal(sent.at(-1).chat_id, '525348362');
 assert.match(sent.at(-1).text, /Напоминание/);
 console.log('\n--- напоминание ---\n' + sent.at(-1).text);
+
+// 10. Запасной режим: опрос раз в минуту забирает сообщения и не обрабатывает их повторно
+pendingUpdates.push({ update_id: 500, message: { chat: me, text: '/итог' } }, { update_id: 501, message: { chat: { id: 7 }, text: 'hi' } });
+let n = sent.length;
+ctx.pollUpdates();
+assert.equal(sent.length, n + 2);
+assert.equal(props.UPDATE_OFFSET, '502');
+n = sent.length;
+ctx.pollUpdates();
+assert.equal(sent.length, n, 'повторный опрос не должен отвечать второй раз');
+assert.equal(cache.polling, undefined);
 
 console.log('\nВсе проверки пройдены');
