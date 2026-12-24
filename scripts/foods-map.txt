@@ -1,0 +1,233 @@
+# Русское название | категория | точное описание в USDA SR Legacy (регулярное выражение) | N = не халяль
+Куриная грудка без кожи, сырая|Мясо и птица|Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw
+Куриная грудка запечённая|Мясо и птица|Chicken, broilers or fryers, breast, meat only, cooked, roasted
+Куриное бедро без кожи, сырое|Мясо и птица|Chicken, broilers or fryers, dark meat, thigh, meat only, raw
+Куриная голень без кожи, сырая|Мясо и птица|Chicken, broilers or fryers, dark meat, drumstick, meat only, raw
+Куриные крылья без кожи, сырые|Мясо и птица|Chicken, broilers or fryers, wing, meat only, raw
+Куриный фарш|Мясо и птица|Chicken, ground, raw
+Куриная печень|Мясо и птица|Chicken, liver, all classes, raw
+Куриные сердечки|Мясо и птица|Chicken, heart, all classes, raw
+Филе индейки, сырое|Мясо и птица|Turkey, whole, breast, meat only, raw
+Фарш из индейки|Мясо и птица|Turkey, Ground, raw
+Утка, мясо без кожи, сырое|Мясо и птица|Duck, domesticated, meat only, raw
+Говядина постная (вырезка), сырая|Мясо и птица|Beef, tenderloin, steak, separable lean only, trimmed to 1/8" fat, all grades, raw
+Говядина, тазобедренная часть, сырая|Мясо и птица|Beef, round, top round steak, boneless, separable lean only, trimmed to 0" fat, all grades, raw
+Говядина, грудинка постная, сырая|Мясо и птица|Beef, brisket, whole, separable lean only, all grades, raw
+Говядина, лопатка с жиром, сырая|Мясо и птица|Beef, chuck, arm pot roast, separable lean and fat, trimmed to 1/8" fat, all grades, raw
+Говяжий фарш 10% жира|Мясо и птица|Beef, ground, 90% lean meat / 10% fat, raw
+Говяжий фарш 20% жира|Мясо и птица|Beef, ground, 80% lean meat / 20% fat, raw
+Говяжья печень|Мясо и птица|Beef, variety meats and by-products, liver, raw
+Говяжий язык|Мясо и птица|Beef, variety meats and by-products, tongue, raw
+Говяжье сердце|Мясо и птица|Beef, variety meats and by-products, heart, raw
+Баранина, нога постная, сырая|Мясо и птица|Lamb, leg, whole \(shank and sirloin\), separable lean only, trimmed to 1/4" fat, choice, raw
+Баранина, лопатка с жиром, сырая|Мясо и птица|Lamb, shoulder, whole \(arm and blade\), separable lean and fat, trimmed to 1/4" fat, choice, raw
+Баранина, рёбра с жиром, сырые|Мясо и птица|Lamb, rib, separable lean and fat, trimmed to 1/4" fat, choice, raw
+Бараний фарш|Мясо и птица|Lamb, ground, raw
+Конина, сырая|Мясо и птица|Game meat, horse, raw
+Конина запечённая|Мясо и птица|Game meat, horse, cooked, roasted
+Кролик, сырой|Мясо и птица|Game meat, rabbit, domesticated, composite of cuts, raw
+Свинина, корейка постная, сырая|Мясо и птица|Pork, fresh, loin, whole, separable lean only, raw|N
+Свиной фарш|Мясо и птица|Pork, fresh, ground, raw|N
+Лосось атлантический (сёмга), сырой|Рыба и морепродукты|Fish, salmon, Atlantic, farmed, raw
+Горбуша, сырая|Рыба и морепродукты|Fish, salmon, pink, raw
+Форель радужная, сырая|Рыба и морепродукты|Fish, trout, rainbow, farmed, raw
+Треска, сырая|Рыба и морепродукты|Fish, cod, Atlantic, raw
+Минтай, сырой|Рыба и морепродукты|Fish, pollock, Alaska, raw
+Сельдь атлантическая, сырая|Рыба и морепродукты|Fish, herring, Atlantic, raw
+Скумбрия атлантическая, сырая|Рыба и морепродукты|Fish, mackerel, Atlantic, raw
+Сазан (карп), сырой|Рыба и морепродукты|Fish, carp, raw
+Судак, сырой|Рыба и морепродукты|Fish, pike, walleye, raw
+Щука, сырая|Рыба и морепродукты|Fish, pike, northern, raw
+Окунь, сырой|Рыба и морепродукты|Fish, perch, mixed species, raw
+Тилапия, сырая|Рыба и морепродукты|Fish, tilapia, raw
+Тунец консервированный в собственном соку|Рыба и морепродукты|Fish, tuna, light, canned in water, drained solids \(Includes foods for USDA's Food Distribution Program\)
+Сардины в масле, консервы|Рыба и морепродукты|Fish, sardine, Atlantic, canned in oil, drained solids with bone
+Креветки, сырые|Рыба и морепродукты|Crustaceans, shrimp, raw
+Кальмар, сырой|Рыба и морепродукты|Mollusks, squid, mixed species, raw
+Икра зернистая|Рыба и морепродукты|Fish, caviar, black and red, granular
+Яйцо куриное, сырое|Яйца|Egg, whole, raw, fresh
+Яйцо варёное вкрутую|Яйца|Egg, whole, cooked, hard-boiled
+Яйцо жареное|Яйца|Egg, whole, cooked, fried
+Яичный белок|Яйца|Egg, white, raw, fresh
+Яичный желток|Яйца|Egg, yolk, raw, fresh
+Молоко 3,2%|Молочные продукты|Milk, whole, 3.25% milkfat, with added vitamin D
+Молоко 2%|Молочные продукты|Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
+Молоко 1%|Молочные продукты|Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D
+Молоко обезжиренное|Молочные продукты|Milk, nonfat, fluid, with added vitamin A and vitamin D \(fat free or skim\)
+Кефир нежирный|Молочные продукты|Kefir, lowfat, plain, LIFEWAY
+Йогурт натуральный из цельного молока|Молочные продукты|Yogurt, plain, whole milk
+Йогурт натуральный нежирный|Молочные продукты|Yogurt, plain, low fat
+Йогурт греческий обезжиренный|Молочные продукты|Yogurt, Greek, plain, nonfat \(Includes foods for USDA's Food Distribution Program\)
+Йогурт греческий из цельного молока|Молочные продукты|Yogurt, Greek, plain, whole milk
+Творог зернёный 4% (коттедж)|Молочные продукты|Cheese, cottage, creamed, large or small curd
+Творог 2% (коттедж)|Молочные продукты|Cheese, cottage, lowfat, 2% milkfat
+Творог обезжиренный сухой|Молочные продукты|Cheese, cottage, nonfat, uncreamed, dry, large or small curd
+Сметана 20%|Молочные продукты|Cream, sour, cultured
+Сметана пониженной жирности|Молочные продукты|Cream, sour, reduced fat, cultured
+Сливки 10–12%|Молочные продукты|Cream, fluid, half and half
+Сливки 20%|Молочные продукты|Cream, fluid, light \(coffee cream or table cream\)
+Сливки 33–35%|Молочные продукты|Cream, fluid, heavy whipping
+Масло сливочное|Молочные продукты|Butter, without salt
+Сыр гауда|Молочные продукты|Cheese, gouda
+Сыр чеддер|Молочные продукты|Cheese, cheddar \(Includes foods for USDA's Food Distribution Program\)
+Сыр моцарелла|Молочные продукты|Cheese, mozzarella, whole milk
+Сыр фета (брынза)|Молочные продукты|Cheese, feta
+Сыр пармезан|Молочные продукты|Cheese, parmesan, hard
+Сыр творожный сливочный|Молочные продукты|Cheese, cream
+Молоко сгущённое с сахаром|Молочные продукты|Milk, canned, condensed, sweetened
+Гречка, сухая|Крупы и макароны|Buckwheat groats, roasted, dry
+Гречка варёная|Крупы и макароны|Buckwheat groats, roasted, cooked
+Рис белый, сухой|Крупы и макароны|Rice, white, medium-grain, raw, unenriched
+Рис белый варёный|Крупы и макароны|Rice, white, medium-grain, cooked, unenriched
+Рис бурый, сухой|Крупы и макароны|Rice, brown, long-grain, raw \(Includes foods for USDA's Food Distribution Program\)
+Рис бурый варёный|Крупы и макароны|Rice, brown, long-grain, cooked \(Includes foods for USDA's Food Distribution Program\)
+Овсяные хлопья, сухие|Крупы и макароны|Cereals, oats, regular and quick, not fortified, dry
+Овсяная каша на воде|Крупы и макароны|Cereals, oats, regular and quick, unenriched, cooked with water \(includes boiling and microwaving\), without salt
+Пшено, сухое|Крупы и макароны|Millet, raw
+Пшённая каша на воде|Крупы и макароны|Millet, cooked
+Перловка, сухая|Крупы и макароны|Barley, pearled, raw
+Перловка варёная|Крупы и макароны|Barley, pearled, cooked
+Булгур, сухой|Крупы и макароны|Bulgur, dry
+Булгур варёный|Крупы и макароны|Bulgur, cooked
+Кускус, сухой|Крупы и макароны|Couscous, dry
+Киноа, сухая|Крупы и макароны|Quinoa, uncooked
+Манная крупа|Крупы и макароны|Semolina, unenriched
+Кукурузная крупа|Крупы и макароны|Cornmeal, whole-grain, yellow
+Макароны, сухие|Крупы и макароны|Pasta, dry, unenriched
+Макароны варёные|Крупы и макароны|Pasta, cooked, unenriched, without added salt
+Макароны цельнозерновые, сухие|Крупы и макароны|Pasta, whole-wheat, dry \(Includes foods for USDA's Food Distribution Program\)
+Лапша яичная, сухая|Крупы и макароны|Noodles, egg, dry, unenriched
+Лапша яичная варёная|Крупы и макароны|Noodles, egg, unenriched, cooked, without added salt
+Лапша рисовая, сухая|Крупы и макароны|Rice noodles, dry
+Мука пшеничная высшего сорта|Крупы и макароны|Wheat flour, white, all-purpose, unenriched
+Мука цельнозерновая|Крупы и макароны|Wheat flour, whole-grain \(Includes foods for USDA's Food Distribution Program\)
+Мука ржаная|Крупы и макароны|Rye flour, medium
+Крахмал кукурузный|Крупы и макароны|Cornstarch
+Отруби пшеничные|Крупы и макароны|Wheat bran, crude
+Хлеб белый пшеничный|Хлеб и выпечка|Bread, white, commercially prepared \(includes soft bread crumbs\)
+Хлеб цельнозерновой|Хлеб и выпечка|Bread, whole-wheat, commercially prepared
+Хлеб ржаной|Хлеб и выпечка|Bread, rye
+Хлеб многозерновой|Хлеб и выпечка|Bread, multi-grain \(includes whole-grain\)
+Лаваш (пита)|Хлеб и выпечка|Bread, pita, white, enriched
+Хлебцы ржаные|Хлеб и выпечка|Crackers, rye, wafers, plain
+Чечевица, сухая|Бобовые|Lentils, raw
+Чечевица варёная|Бобовые|Lentils, mature seeds, cooked, boiled, without salt
+Нут, сухой|Бобовые|Chickpeas \(garbanzo beans, bengal gram\), mature seeds, raw
+Нут варёный|Бобовые|Chickpeas \(garbanzo beans, bengal gram\), mature seeds, cooked, boiled, without salt
+Фасоль красная, сухая|Бобовые|Beans, kidney, red, mature seeds, raw
+Фасоль красная варёная|Бобовые|Beans, kidney, red, mature seeds, cooked, boiled, without salt
+Фасоль белая, сухая|Бобовые|Beans, white, mature seeds, raw
+Горох колотый, сухой|Бобовые|Peas, green, split, mature seeds, raw
+Маш, сухой|Бобовые|Mung beans, mature seeds, raw
+Тофу|Бобовые|Tofu, raw, firm, prepared with calcium sulfate
+Картофель, сырой|Овощи|Potatoes, flesh and skin, raw
+Картофель варёный|Овощи|Potatoes, boiled, cooked without skin, flesh, without salt
+Картофель запечённый|Овощи|Potatoes, baked, flesh and skin, without salt
+Морковь|Овощи|Carrots, raw
+Лук репчатый|Овощи|Onions, raw
+Лук зелёный|Овощи|Onions, spring or scallions \(includes tops and bulb\), raw
+Чеснок|Овощи|Garlic, raw
+Помидоры|Овощи|Tomatoes, red, ripe, raw, year round average
+Огурцы|Овощи|Cucumber, with peel, raw
+Перец болгарский красный|Овощи|Peppers, sweet, red, raw
+Перец болгарский зелёный|Овощи|Peppers, sweet, green, raw
+Капуста белокочанная|Овощи|Cabbage, raw
+Капуста краснокочанная|Овощи|Cabbage, red, raw
+Капуста цветная|Овощи|Cauliflower, raw
+Брокколи|Овощи|Broccoli, raw
+Капуста пекинская|Овощи|Cabbage, chinese \(pe-tsai\), raw
+Свёкла|Овощи|Beets, raw
+Кабачок|Овощи|Squash, summer, zucchini, includes skin, raw
+Баклажан|Овощи|Eggplant, raw
+Тыква|Овощи|Pumpkin, raw
+Редис|Овощи|Radishes, raw
+Репа|Овощи|Turnips, raw
+Шпинат|Овощи|Spinach, raw
+Салат листовой|Овощи|Lettuce, green leaf, raw
+Салат айсберг|Овощи|Lettuce, iceberg \(includes crisphead types\), raw
+Петрушка|Овощи|Parsley, fresh
+Укроп|Овощи|Dill weed, fresh
+Кинза|Овощи|Coriander \(cilantro\) leaves, raw
+Сельдерей стеблевой|Овощи|Celery, raw
+Фасоль стручковая|Овощи|Beans, snap, green, raw
+Горошек зелёный|Овощи|Peas, green, raw
+Кукуруза сладкая|Овощи|Corn, sweet, yellow, raw
+Шампиньоны|Овощи|Mushrooms, white, raw
+Томатная паста|Овощи|Tomato products, canned, paste, without salt added \(Includes foods for USDA's Food Distribution Program\)
+Капуста квашеная|Овощи|Sauerkraut, canned, solids and liquids
+Огурцы солёные|Овощи|Pickles, cucumber, dill or kosher dill
+Оливки консервированные|Овощи|Olives, ripe, canned \(small-extra large\)
+Авокадо|Фрукты и ягоды|Avocados, raw, all commercial varieties
+Яблоко|Фрукты и ягоды|Apples, raw, with skin \(Includes foods for USDA's Food Distribution Program\)
+Груша|Фрукты и ягоды|Pears, raw
+Банан|Фрукты и ягоды|Bananas, raw
+Апельсин|Фрукты и ягоды|Oranges, raw, all commercial varieties
+Мандарин|Фрукты и ягоды|Tangerines, \(mandarin oranges\), raw
+Лимон|Фрукты и ягоды|Lemons, raw, without peel
+Грейпфрут|Фрукты и ягоды|Grapefruit, raw, pink and red, all areas
+Виноград|Фрукты и ягоды|Grapes, red or green \(European type, such as Thompson seedless\), raw
+Персик|Фрукты и ягоды|Peaches, yellow, raw
+Абрикос|Фрукты и ягоды|Apricots, raw
+Слива|Фрукты и ягоды|Plums, raw
+Вишня|Фрукты и ягоды|Cherries, sour, red, raw
+Черешня|Фрукты и ягоды|Cherries, sweet, raw
+Клубника|Фрукты и ягоды|Strawberries, raw
+Малина|Фрукты и ягоды|Raspberries, raw
+Черника (голубика)|Фрукты и ягоды|Blueberries, raw
+Смородина чёрная|Фрукты и ягоды|Currants, european black, raw
+Арбуз|Фрукты и ягоды|Watermelon, raw
+Дыня|Фрукты и ягоды|Melons, cantaloupe, raw
+Гранат|Фрукты и ягоды|Pomegranates, raw
+Хурма|Фрукты и ягоды|Persimmons, japanese, raw
+Киви|Фрукты и ягоды|Kiwifruit, green, raw
+Ананас|Фрукты и ягоды|Pineapple, raw, all varieties
+Манго|Фрукты и ягоды|Mangos, raw
+Изюм|Фрукты и ягоды|Raisins, dark, seedless \(Includes foods for USDA's Food Distribution Program\)
+Курага|Фрукты и ягоды|Apricots, dried, sulfured, uncooked
+Чернослив|Фрукты и ягоды|Plums, dried \(prunes\), uncooked
+Финики|Фрукты и ягоды|Dates, deglet noor
+Инжир сушёный|Фрукты и ягоды|Figs, dried, uncooked
+Грецкий орех|Орехи и семена|Nuts, walnuts, english
+Миндаль|Орехи и семена|Nuts, almonds
+Фундук|Орехи и семена|Nuts, hazelnuts or filberts
+Кешью|Орехи и семена|Nuts, cashew nuts, raw
+Фисташки|Орехи и семена|Nuts, pistachio nuts, raw
+Арахис|Орехи и семена|Peanuts, all types, raw
+Арахисовая паста|Орехи и семена|Peanut butter, smooth style, without salt
+Семечки подсолнечные|Орехи и семена|Seeds, sunflower seed kernels, dried
+Семечки тыквенные|Орехи и семена|Seeds, pumpkin and squash seed kernels, dried
+Кунжут|Орехи и семена|Seeds, sesame seeds, whole, dried
+Семена льна|Орехи и семена|Seeds, flaxseed
+Семена чиа|Орехи и семена|Seeds, chia seeds, dried
+Масло подсолнечное|Масла и жиры|Oil, sunflower, linoleic, \(approx. 65%\)
+Масло оливковое|Масла и жиры|Oil, olive, salad or cooking
+Масло льняное|Масла и жиры|Oil, flaxseed, cold pressed
+Жир говяжий топлёный|Масла и жиры|Fat, beef tallow
+Майонез|Масла и жиры|Salad dressing, mayonnaise, regular
+Сахар|Сладости|Sugars, granulated
+Мёд|Сладости|Honey
+Шоколад тёмный 70–85%|Сладости|Chocolate, dark, 70-85% cacao solids
+Шоколад молочный|Сладости|Candies, milk chocolate
+Какао-порошок|Сладости|Cocoa, dry powder, unsweetened
+Варенье, джем|Сладости|Jams and preserves
+Мороженое ванильное|Сладости|Ice creams, vanilla
+Печенье овсяное|Сладости|Cookies, oatmeal, commercially prepared, regular
+Чай чёрный без сахара|Напитки|Beverages, tea, black, brewed, prepared with tap water
+Чай зелёный без сахара|Напитки|Beverages, tea, green, brewed, regular
+Кофе чёрный без сахара|Напитки|Beverages, coffee, brewed, prepared with tap water
+Сок апельсиновый|Напитки|Orange juice, raw \(Includes foods for USDA's Food Distribution Program\)
+Сок яблочный|Напитки|Apple juice, canned or bottled, unsweetened, without added ascorbic acid
+Сок томатный|Напитки|Tomato juice, canned, without salt added
+Кола|Напитки|Beverages, carbonated, cola, regular
+Соевый соус|Соусы и приправы|Soy sauce made from soy and wheat \(shoyu\)
+Кетчуп|Соусы и приправы|Catsup
+Горчица|Соусы и приправы|Mustard, prepared, yellow
+Уксус яблочный|Соусы и приправы|Vinegar, cider
+Соль|Соусы и приправы|Salt, table
+Перец чёрный молотый|Соусы и приправы|Spices, pepper, black
+Зира (кумин)|Соусы и приправы|Spices, cumin seed
+Паприка молотая|Соусы и приправы|Spices, paprika
+Куркума|Соусы и приправы|Spices, turmeric, ground
+Корица|Соусы и приправы|Spices, cinnamon, ground
+Разрыхлитель теста|Соусы и приправы|Leavening agents, baking powder, double-acting, sodium aluminum sulfate
+Дрожжи сухие|Соусы и приправы|Leavening agents, yeast, baker's, active dry
