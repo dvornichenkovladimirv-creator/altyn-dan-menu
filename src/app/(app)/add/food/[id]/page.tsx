@@ -24,7 +24,7 @@ export default async function FoodPage({ params, searchParams }: {
         <div>
           <h1 className="text-xl font-bold tracking-tight">{food.name}</h1>
           <p className="text-sm text-muted">
-            {fmt(Number(food.kcal))} ккал на 100 г · {food.owner_id ? "мой продукт" : "источник: USDA FoodData Central"}
+            {fmt(Number(food.kcal))} ккал на 100 г · {food.source === "off" ? "источник: Open Food Facts" : food.owner_id ? "мой продукт" : "источник: USDA FoodData Central"}
           </p>
         </div>
       </header>
