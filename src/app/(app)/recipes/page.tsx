@@ -5,6 +5,7 @@ import { MEALS, MEAL_KEYS, fmt, isMeal, type Meal } from "@/lib/meals";
 import { nutritionFor, type Nutrition } from "@/lib/recipes";
 import { Cover } from "./cover";
 import { FoodTabs } from "./tabs";
+import { Hero } from "@/components/hero";
 
 type Row = {
   id: number; title: string; meal: Meal; cook_minutes: number | null; photo_path: string | null;
@@ -31,7 +32,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Питание</h1>
+      <Hero art="food" title="Питание" subtitle="Каталог блюд и рацион" />
       <FoodTabs active="recipes" />
       <nav className="-mx-4 flex gap-2 overflow-x-auto px-4" aria-label="Приём пищи">
         <Link href="/recipes" className={chip(!meal)}>Все</Link>

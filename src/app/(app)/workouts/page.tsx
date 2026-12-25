@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDay, shiftDay, today } from "@/lib/dates";
 import { volume, type SetRow } from "@/lib/training";
 import { createWorkout, repeatWorkout } from "./actions";
+import { Hero } from "@/components/hero";
 
 type Row = { id: number; day: string; title: string; workout_exercises: { exercises: { name: string } | null; workout_sets: SetRow[] }[] };
 
@@ -18,7 +19,7 @@ export default async function WorkoutsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Тренировки</h1>
+      <Hero art="sport" title="Тренировки" subtitle="Журнал подходов и прогресс" />
 
       <section className="card">
         <dl className="grid grid-cols-2 gap-2">
