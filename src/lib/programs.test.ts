@@ -25,10 +25,10 @@ test("программы ссылаются только на упражнени
   assert.equal(new Set(PROGRAMS.map((p) => p.slug)).size, PROGRAMS.length);
 });
 
-test("у каждого упражнения, кроме статичных, есть второй кадр анимации", async () => {
+test("у каждого упражнения, кроме статичных, есть кадры середины и конца движения", async () => {
   const fs = await import("node:fs");
   const { GUIDES } = await import("./exercise-guide.ts");
   for (const g of Object.values(GUIDES)) {
-    if (g.image && g.image !== "plank") assert.ok(fs.existsSync(`public/exercises/${g.image}-b.webp`), g.image);
+    if (g.image && g.image !== "plank") for (const k of ["m", "b"]) assert.ok(fs.existsSync(`public/exercises/${g.image}-${k}.webp`), `${g.image}-${k}`);
   }
 });

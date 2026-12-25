@@ -15,9 +15,13 @@ export function ExerciseGuide({ name, open = false }: { name: string; open?: boo
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/exercises/${guide.image}.webp`} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
           {!STATIC.has(guide.image) && (
-            // Второй кадр — другая фаза движения; кадры плавно сменяют друг друга.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/exercises/${guide.image}-b.webp`} alt="" loading="lazy" className="phase-b absolute inset-0 size-full object-cover" />
+            // Ещё два кадра — середина и конец движения; кадры плавно сменяют друг друга туда и обратно.
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/exercises/${guide.image}-m.webp`} alt="" loading="lazy" className="phase-m absolute inset-0 size-full object-cover" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/exercises/${guide.image}-b.webp`} alt="" loading="lazy" className="phase-b absolute inset-0 size-full object-cover" />
+            </>
           )}
         </div>
       )}
@@ -33,7 +37,7 @@ export function ExerciseGuide({ name, open = false }: { name: string; open?: boo
       <ul className="mt-1 space-y-1 text-sm">
         {guide.mistakes.map((m, i) => <li key={i} className="flex gap-2"><span aria-hidden className="text-protein">✕</span><span>{m}</span></li>)}
       </ul>
-      {guide.image && <p className="mt-2 text-xs text-muted">Анимация показывает две фазы движения. Технику сверяйте с описанием.</p>}
+      {guide.image && <p className="mt-2 text-xs text-muted">Анимация показывает три фазы движения. Технику сверяйте с описанием.</p>}
     </details>
   );
 }

@@ -184,7 +184,16 @@ h1 { font-size: 1.3rem; line-height: 1.75rem; }
 .shimmer::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07), transparent); animation: shimmer 1.2s infinite; }
 @keyframes shimmer { to { transform: translateX(100%); } }
 
-/* Анимация упражнения: второй кадр плавно появляется и исчезает, получается движение туда-обратно. */
-@keyframes phase { 0%, 38% { opacity: 0; } 50%, 88% { opacity: 1; } 100% { opacity: 0; } }
-.phase-b { opacity: 0; animation: phase 2.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .phase-b { animation-duration: 6s; } }
+/* Анимация упражнения из трёх кадров: начало → середина → конец → середина → начало. */
+@keyframes phase-m { 0%, 14% { opacity: 0; } 24%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes phase-b { 0%, 36% { opacity: 0; } 46%, 62% { opacity: 1; } 72%, 100% { opacity: 0; } }
+.phase-m { opacity: 0; animation: phase-m 3s linear infinite; }
+.phase-b { opacity: 0; animation: phase-b 3s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .phase-m, .phase-b { animation-duration: 8s; } }
+
+/* Персонаж выпивает стакан воды. */
+.drink { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; pointer-events: none; }
+.drink-card { position: relative; width: 180px; height: 180px; overflow: hidden; border-radius: 9999px; border: 2px solid var(--carbs, #3db8ff); box-shadow: 0 0 28px rgb(61 184 255 / 0.55); animation: drink-pop 2.2s ease both; background: #121215; }
+.drink-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.18s ease; }
+.drink-card img.on { opacity: 1; }
+@keyframes drink-pop { 0% { opacity: 0; transform: scale(0.6); } 10% { opacity: 1; transform: scale(1.05); } 16%, 86% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.9); } }
