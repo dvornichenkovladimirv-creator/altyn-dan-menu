@@ -183,3 +183,8 @@ h1 { font-size: 1.3rem; line-height: 1.75rem; }
 .shimmer { position: relative; overflow: hidden; background: var(--line); }
 .shimmer::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07), transparent); animation: shimmer 1.2s infinite; }
 @keyframes shimmer { to { transform: translateX(100%); } }
+
+/* Анимация упражнения: второй кадр плавно появляется и исчезает, получается движение туда-обратно. */
+@keyframes phase { 0%, 38% { opacity: 0; } 50%, 88% { opacity: 1; } 100% { opacity: 0; } }
+.phase-b { opacity: 0; animation: phase 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .phase-b { animation-duration: 6s; } }

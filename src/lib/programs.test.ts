@@ -24,3 +24,11 @@ test("программы ссылаются только на упражнени
   for (const p of PROGRAMS) for (const d of p.days) for (const i of d.items) assert.ok(catalog.has(i.exercise), `${p.slug}: ${i.exercise}`);
   assert.equal(new Set(PROGRAMS.map((p) => p.slug)).size, PROGRAMS.length);
 });
+
+test("у каждого упражнения, кроме статичных, есть второй кадр анимации", async () => {
+  const fs = await import("node:fs");
+  const { GUIDES } = await import("./exercise-guide.ts");
+  for (const g of Object.values(GUIDES)) {
+    if (g.image && g.image !== "plank") assert.ok(fs.existsSync(`public/exercises/${g.image}-b.webp`), g.image);
+  }
+});
