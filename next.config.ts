@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Все экраны за входом и зависят от пользователя, поэтому предварительный
   // рендер (cacheComponents) отключён: он несовместим с проверкой сессии Supabase.
-  // Фото для распознавания приходит в серверное действие; клиент сжимает его примерно до 0,3 МБ.
-  experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  // Фото еды (около 0,3 МБ после сжатия) и бланки анализов (фото или PDF до 2,8 МБ) приходят в серверные действия.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   turbopack: {
     rules: {
       "*.css": {

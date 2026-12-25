@@ -6,6 +6,7 @@ import { WeightChart } from "./weight-chart";
 import { MeasureForm, PhotoUpload, TargetForm, WeightForm } from "./forms";
 import { MEASURES } from "./measures";
 import { deletePhoto, deleteWeight } from "./actions";
+import { BodyTabs } from "./tabs";
 
 type Measure = Record<(typeof MEASURES)[number][0], number | null> & { day: string };
 const kg = (n: number) => n.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -47,6 +48,7 @@ export default async function BodyPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold tracking-tight">Тело</h1>
+      <BodyTabs active="body" />
 
       <section className="card">
         <h2 className="font-semibold">Вес</h2>

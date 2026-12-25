@@ -8,7 +8,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-md">
           <NavLink href="/" label="Сегодня" />
           <NavLink href="/recipes" label="Питание" also="/plan" />
-          <NavLink href="/body" label="Тело" />
+          <NavLink href="/body" label="Тело" also="/labs" />
           <NavLink href="/workouts" label="Спорт" />
           <NavLink href="/profile" label="Профиль" />
         </div>
