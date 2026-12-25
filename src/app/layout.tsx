@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Unbounded } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-app", subsets: ["latin", "cyrillic"] });
+// Акцентный шрифт для заголовков экранов и крупных цифр.
+const display = Unbounded({ variable: "--font-display", subsets: ["latin", "cyrillic"], weight: ["600", "700"] });
+import { Haptics } from "@/components/haptics";
 
 export const metadata: Metadata = {
   title: "Здоровье",
@@ -20,8 +23,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const saved = (await cookies()).get("theme")?.value;
   const theme = saved === "light" || saved === "system" ? saved : "dark";
   return (
-    <html lang="ru" data-theme={theme} className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+    <html lang="ru" data-theme={theme} className={`${inter.variable} ${display.variable} h-full antialiased`}>
+      <body className="min-h-full font-sans">{children}<Haptics /></body>
     </html>
   );
 }

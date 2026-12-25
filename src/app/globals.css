@@ -160,3 +160,12 @@ body::before {
   :root[data-theme="system"] .art-dark { display: block; }
   :root[data-theme="system"] .art-light { display: none; }
 }
+
+/* Акцентный шрифт: заголовки экранов и крупные цифры. Он широкий, поэтому кегль чуть меньше. */
+h1, .display { font-family: var(--font-display), var(--font-app), sans-serif; letter-spacing: -0.02em; }
+h1 { font-size: 1.3rem; line-height: 1.75rem; }
+
+/* Персонаж слегка «дышит». */
+@keyframes breathe { 50% { transform: translateY(-3px) scale(1.012); } }
+.avatar { animation: breathe 4s ease-in-out infinite; box-shadow: 0 0 0 1px rgb(255 122 26 / 0.45), 0 0 22px rgb(255 122 26 / 0.25); }
+@media (prefers-reduced-motion: reduce) { .avatar { animation: none; } }
