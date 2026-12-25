@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isDay, today } from "@/lib/dates";
 import { isMeal } from "@/lib/meals";
+import { isBarcode } from "@/lib/off";
 
 export type FormState = { error?: string; values?: Record<string, string> };
 
@@ -86,7 +87,10 @@ export async function createFood(_prev: FormState, formData: FormData): Promise<
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("foods")
-    .insert({ name, kcal, protein, fat, carbs, halal: formData.get("not_halal") !== "on", category: "Мои продукты" })
+    .insert({
+      name, kcal, protein, fat, carbs, halal: formData.get("not_halal") !== "on", category: "Мои продукты",
+      source_ref: isBarcode(values.barcode) ? values.barcode : null,
+    })
     .select("id").single();
   if (error || !data) return fail("Не удалось сохранить. Попробуйте ещё раз");
 

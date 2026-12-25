@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { createFood, type FormState } from "../../diary-actions";
 
-export function NewFoodForm({ day, meal, name }: { day: string; meal: string; name: string }) {
+export function NewFoodForm({ day, meal, name, barcode }: { day: string; meal: string; name: string; barcode: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createFood, {});
   const v = state.values ?? { name };
 
@@ -11,6 +11,7 @@ export function NewFoodForm({ day, meal, name }: { day: string; meal: string; na
     <form action={action} className="space-y-4">
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="meal" value={meal} />
+      <input type="hidden" name="barcode" value={barcode} />
       <div>
         <label className="label" htmlFor="name">Название</label>
         <input id="name" name="name" required minLength={2} maxLength={120} defaultValue={v.name} className="field" />
