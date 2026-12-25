@@ -69,3 +69,51 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   revalidatePath("/", "layout");
   redirect("/");
 }
+
+const REMINDERS_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/reminders`;
+
+export async function saveSubscription(endpoint: string, p256dh: string, auth: string) {
+  if (!/^https:\/\//.test(endpoint) || !p256dh || !auth || endpoint.length > 1000) return;
+  const supabase = await createClient();
+  await supabase.from("push_subscriptions").upsert({ endpoint, p256dh, auth }, { onConflict: "endpoint" });
+  revalidatePath("/profile");
+}
+
+export async function removeSubscription(endpoint: string) {
+  const supabase = await createClient();
+  await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  revalidatePath("/profile");
+}
+
+export async function saveReminders(formData: FormData) {
+  const hour = (name: string, fallback: number) => {
+    const n = Number(formData.get(name));
+    return Number.isInteger(n) && n >= 0 && n <= 23 ? n : fallback;
+  };
+  const step = Number(formData.get("water_step"));
+  const from = hour("water_from", 9);
+  const supabase = await createClient();
+  await supabase.from("reminders").upsert({
+    water_enabled: formData.get("water_enabled") === "on",
+    water_from: from,
+    water_to: Math.max(from, hour("water_to", 21)),
+    water_step: [1, 2, 3].includes(step) ? step : 2,
+    weight_enabled: formData.get("weight_enabled") === "on",
+    weight_hour: hour("weight_hour", 8),
+    updated_at: new Date().toISOString(),
+  });
+  revalidatePath("/profile");
+}
+
+// Тестовое уведомление на все устройства пользователя. Возвращает, сколько ушло.
+export async function sendTestPush(): Promise<{ sent: number; failed: number } | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return null;
+  try {
+    const res = await fetch(REMINDERS_URL, { method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}` }, cache: "no-store", signal: AbortSignal.timeout(20000) });
+    return res.ok ? ((await res.json()) as { sent: number; failed: number }) : null;
+  } catch {
+    return null;
+  }
+}
