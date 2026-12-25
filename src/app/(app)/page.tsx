@@ -7,6 +7,8 @@ import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 import { daysWord, streak, waterGoal, type HabitKind } from "@/lib/habits";
 import { deleteEntry, repeatYesterday } from "./diary-actions";
 import { Art } from "@/components/hero";
+import { mood } from "@/lib/mood";
+import { Celebrate } from "@/components/celebrate";
 import { summarize } from "@/lib/week";
 import { trend } from "@/lib/weight";
 import { addWater, toggleHabit } from "./today-actions";
@@ -70,6 +72,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const sum = (k: "kcal" | "protein" | "fat" | "carbs", list = entries) => list.reduce((a, e) => a + Number(e[k]), 0);
   const eaten = Math.round(sum("kcal"));
   const left = final.kcal - eaten;
+  const face = mood(eaten, final.kcal, isToday);
   const share = Math.min(1, eaten / final.kcal);
 
   const water = waterRes.data?.ml ?? 0;
@@ -122,7 +125,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             </dl>
           </div>
         </div>
+        <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/mood/${face.image}.webp`} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full object-cover ring-1 ring-accent/50" />
+          <p className="text-sm">{face.text}</p>
+        </div>
       </section>
+      {isToday && <Celebrate id={`water:${day}`} active={water >= goal} label="Норма воды выпита!" />}
+      {isToday && <Celebrate id={`kcal:${day}`} active={eaten >= final.kcal * 0.93 && eaten <= final.kcal * 1.07} label="Калории в норме!" />}
 
       <section className="card rise-2">
         <div className="flex items-center gap-3">

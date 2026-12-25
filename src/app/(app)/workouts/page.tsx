@@ -47,7 +47,13 @@ export default async function WorkoutsPage() {
         </ul>
       </section>
 
-      {rows.length === 0 && <p className="card text-muted">Тренировок пока нет. Начните новую — упражнения выбираются из справочника, подходы записываются в два касания.</p>}
+      {rows.length === 0 && (
+        <div className="card flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/mood/neutral.webp" alt="" width={64} height={64} className="size-16 shrink-0 rounded-full object-cover ring-1 ring-accent/50" />
+          <p className="text-muted">Тренировок пока нет. Начните новую — упражнения выбираются из справочника, подходы записываются в два касания.</p>
+        </div>
+      )}
 
       <ul className="space-y-3">
         {rows.map((r) => {
