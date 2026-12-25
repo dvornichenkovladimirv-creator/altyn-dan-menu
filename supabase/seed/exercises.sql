@@ -10,3 +10,11 @@ select null, split_part(x, '|', 1), split_part(x, '|', 2), split_part(x, '|', 3)
 'Бег|Кардио|cardio','Ходьба|Кардио|cardio','Велосипед|Кардио|cardio','Велотренажёр|Кардио|cardio','Эллиптический тренажёр|Кардио|cardio','Гребной тренажёр|Кардио|cardio','Плавание|Кардио|cardio','Скакалка|Кардио|cardio','Лыжи|Кардио|cardio','Футбол|Кардио|cardio'
 ]) as x
 on conflict (name) where owner_id is null do nothing;
+
+-- Упражнения без инвентаря для круговых тренировок.
+insert into public.exercises (owner_id, name, muscle, kind)
+select null, split_part(x, '|', 1), split_part(x, '|', 2), split_part(x, '|', 3) from unnest(array[
+'Приседания без веса|Ноги|strength','Выпады без веса|Ноги|strength','Берпи|Кардио|strength',
+'Прыжки «джампинг-джек»|Кардио|cardio','Альпинист|Пресс|cardio','Обратные отжимания от стула|Руки|strength'
+]) as x
+on conflict (name) where owner_id is null do nothing;

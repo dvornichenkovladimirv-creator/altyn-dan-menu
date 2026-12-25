@@ -5,16 +5,18 @@ import { formatDay, today } from "@/lib/dates";
 import { formatSet, volume, type SetRow } from "@/lib/training";
 import { deleteSet, deleteWorkout, removeExercise } from "../actions";
 import { ExercisePicker, SetForm, WorkoutMeta } from "./forms";
+import { RestTimer } from "./timer";
+import { ExerciseGuide } from "../guide";
 
 type DbSet = SetRow & { id: number; position: number };
-type Item = { id: number; position: number; exercise_id: number; exercises: { name: string; kind: "strength" | "cardio" } | null; workout_sets: DbSet[] };
+type Item = { id: number; position: number; plan: string | null; exercise_id: number; exercises: { name: string; kind: "strength" | "cardio" } | null; workout_sets: DbSet[] };
 const str = (v: number | null) => (v == null ? "" : String(Number(v)).replace(".", ","));
 
 export default async function WorkoutPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
   const { data: w } = await supabase.from("workouts")
-    .select("id,day,title,note,workout_exercises(id,position,exercise_id,exercises(name,kind),workout_sets(id,position,reps,weight_kg,minutes,distance_km))")
+    .select("id,day,title,note,circuit_rounds,rest_seconds,workout_exercises(id,position,plan,exercise_id,exercises(name,kind),workout_sets(id,position,reps,weight_kg,minutes,distance_km))")
     .eq("id", Number(id) || 0).maybeSingle();
   if (!w) notFound();
   const items = ([...(w.workout_exercises as unknown as Item[])]).sort((a, b) => a.position - b.position);
@@ -46,6 +48,17 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
         </div>
       </header>
 
+      {w.circuit_rounds && (
+        <section className="card">
+          <h2 className="font-semibold">Круговая тренировка · {w.circuit_rounds} круга</h2>
+          <p className="text-sm text-muted">
+            Выполняйте упражнения подряд сверху вниз без отдыха — это один круг. После круга отдохните и повторите.
+            Записывайте по одному подходу каждого упражнения за круг.
+          </p>
+        </section>
+      )}
+      {items.length > 0 && <RestTimer seconds={w.rest_seconds ?? 90} />}
+
       {items.map((item) => {
         const kind = item.exercises?.kind ?? "strength";
         const sets = [...item.workout_sets].sort((a, b) => a.position - b.position);
@@ -62,7 +75,9 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
                 <button aria-label={`Убрать упражнение: ${item.exercises?.name}`} className="grid size-8 place-items-center rounded-full text-xl text-muted">×</button>
               </form>
             </div>
+            {item.plan && <p className="text-sm"><span className="text-muted">План:</span> <b>{item.plan}</b></p>}
             {prev && <p className="text-sm text-muted">Прошлый раз: {prev.map(formatSet).join(", ")}</p>}
+            <ExerciseGuide name={item.exercises?.name ?? ""} />
             {sets.length > 0 && (
               <ol className="mt-2 divide-y divide-line">
                 {sets.map((s, i) => (

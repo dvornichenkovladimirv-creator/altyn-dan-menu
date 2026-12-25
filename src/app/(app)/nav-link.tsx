@@ -19,7 +19,7 @@ export function NavLink({ href, label, icon, also }: { href: string; label: stri
   return (
     <Link href={href} aria-current={active ? "page" : undefined}
       className={`flex flex-1 flex-col items-center gap-0.5 pb-2.5 pt-2 text-[11px] font-semibold ${active ? "text-accent" : "text-muted"}`}>
-      <span className={`grid h-7 w-12 place-items-center rounded-full ${active ? "bg-accent-soft" : ""}`}>
+      <span className={`grid h-7 w-12 place-items-center rounded-full ${active ? "bg-accent-soft neon-glow" : ""}`}>
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICONS[icon]}</svg>
       </span>
       {label}
