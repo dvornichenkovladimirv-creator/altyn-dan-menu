@@ -9,6 +9,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <NavLink href="/" label="Сегодня" />
           <NavLink href="/recipes" label="Блюда" />
           <NavLink href="/body" label="Тело" />
+          <NavLink href="/workouts" label="Спорт" />
           <NavLink href="/profile" label="Профиль" />
         </div>
       </nav>
