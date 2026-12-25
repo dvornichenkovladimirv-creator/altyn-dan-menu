@@ -1,3 +1,3 @@
 // Упражнения, для которых есть ролик public/exercises/<имя>.mp4.
 // Список явный, чтобы не запрашивать несуществующие файлы; у остальных — анимация из кадров.
-export const VIDEO = new Set<string>([]);
+export const VIDEO = new Set<string>(["bench-press"]);
