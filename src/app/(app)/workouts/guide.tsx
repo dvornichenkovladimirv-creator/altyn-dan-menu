@@ -1,4 +1,5 @@
 import { GUIDES } from "@/lib/exercise-guide";
+import { VIDEO } from "@/lib/exercise-video";
 
 // Упражнения без движения: у них один кадр.
 const STATIC = new Set(["plank"]);
@@ -10,7 +11,23 @@ export function ExerciseGuide({ name, open = false }: { name: string; open?: boo
   return (
     <details className="mt-2 rounded-xl border border-line bg-background/60 p-3" open={open}>
       <summary className="cursor-pointer text-sm font-semibold text-accent">Как делать</summary>
-      {guide.image && (
+      {guide.image && VIDEO.has(guide.image) && (
+        <div className="art relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-xl">
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            poster={`/exercises/${guide.image}.webp`}
+            aria-label={`Видео: ${name}`}
+            className="absolute inset-0 size-full object-cover"
+          >
+            <source src={`/exercises/${guide.image}.mp4`} type="video/mp4" />
+          </video>
+        </div>
+      )}
+      {guide.image && !VIDEO.has(guide.image) && (
         <div className="art relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-xl" role="img" aria-label={`Анимация: ${name}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/exercises/${guide.image}.webp`} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
@@ -37,7 +54,7 @@ export function ExerciseGuide({ name, open = false }: { name: string; open?: boo
       <ul className="mt-1 space-y-1 text-sm">
         {guide.mistakes.map((m, i) => <li key={i} className="flex gap-2"><span aria-hidden className="text-protein">✕</span><span>{m}</span></li>)}
       </ul>
-      {guide.image && <p className="mt-2 text-xs text-muted">Анимация показывает три фазы движения. Технику сверяйте с описанием.</p>}
+      {guide.image && <p className="mt-2 text-xs text-muted">{VIDEO.has(guide.image) ? "Видео показывает движение." : "Анимация показывает три фазы движения."} Технику сверяйте с описанием.</p>}
     </details>
   );
 }

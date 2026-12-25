@@ -32,3 +32,13 @@ test("у каждого упражнения, кроме статичных, е�
     if (g.image && g.image !== "plank") for (const k of ["m", "b"]) assert.ok(fs.existsSync(`public/exercises/${g.image}-${k}.webp`), `${g.image}-${k}`);
   }
 });
+
+test("для каждого упражнения из списка видео есть ролик и кадр-заставка", async () => {
+  const fs = await import("node:fs");
+  const { VIDEO } = await import("./exercise-video.ts");
+  for (const name of VIDEO) {
+    assert.ok(fs.existsSync(`public/exercises/${name}.mp4`), `${name}.mp4`);
+    assert.ok(fs.existsSync(`public/exercises/${name}.webp`), `${name}.webp`);
+    assert.ok(fs.statSync(`public/exercises/${name}.mp4`).size <= 450 * 1024, `${name}.mp4 тяжелее 450 КБ`);
+  }
+});
