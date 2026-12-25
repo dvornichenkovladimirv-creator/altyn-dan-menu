@@ -15,6 +15,7 @@ export type Profile = {
   protein_override: number | null;
   fat_override: number | null;
   carbs_override: number | null;
+  target_weight_kg: number | null;
 };
 
 export async function getProfile(): Promise<{ email: string; profile: Profile | null }> {
