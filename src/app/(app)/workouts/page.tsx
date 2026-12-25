@@ -5,6 +5,7 @@ import { volume, type SetRow } from "@/lib/training";
 import { createWorkout, repeatWorkout } from "./actions";
 import { PROGRAMS } from "@/lib/programs";
 import { Hero } from "@/components/hero";
+import { AvatarCard } from "@/components/avatar-card";
 
 type Row = { id: number; day: string; title: string; workout_exercises: { exercises: { name: string } | null; workout_sets: SetRow[] }[] };
 
@@ -21,6 +22,7 @@ export default async function WorkoutsPage() {
   return (
     <div className="space-y-4">
       <Hero art="sport" title="Тренировки" subtitle="Журнал подходов и прогресс" />
+      <AvatarCard focus="sport" />
 
       <section className="card">
         <dl className="grid grid-cols-2 gap-2">

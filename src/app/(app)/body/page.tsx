@@ -8,6 +8,7 @@ import { MEASURES } from "./measures";
 import { deletePhoto, deleteWeight } from "./actions";
 import { BodyTabs } from "./tabs";
 import { Hero } from "@/components/hero";
+import { AvatarCard } from "@/components/avatar-card";
 
 type Measure = Record<(typeof MEASURES)[number][0], number | null> & { day: string; body_fat_estimated: boolean };
 const kg = (n: number) => n.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -50,6 +51,8 @@ export default async function BodyPage() {
     <div className="space-y-4">
       <Hero art="body" title="Тело" subtitle="Вес, замеры и фото прогресса" />
       <BodyTabs active="body" />
+
+      <AvatarCard />
 
       <section className="card">
         <h2 className="font-semibold">Вес</h2>
