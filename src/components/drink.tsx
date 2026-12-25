@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 // Когда на главном экране добавляют воду, персонаж выпивает стакан: три кадра подряд.
 // Слушаем отправку формы с пометкой data-drink; убавление воды («−») анимацию не запускает.
 const FRAMES = ["/drink/d1.webp", "/drink/d2.webp", "/drink/d3.webp"];
-const STEP = 520;
+// Полный стакан → пьёт → пустой стакан; всего около четырёх секунд.
+const SHOW = { sip: 1100, done: 2500, hide: 4200 };
 
 export function Drink() {
   const [frame, setFrame] = useState<number | null>(null);
@@ -21,9 +22,9 @@ export function Drink() {
       timers.forEach(clearTimeout);
       setFrame(0);
       timers = [
-        setTimeout(() => setFrame(1), STEP),
-        setTimeout(() => setFrame(2), STEP * 2.4),
-        setTimeout(() => setFrame(null), STEP * 4.2),
+        setTimeout(() => setFrame(1), SHOW.sip),
+        setTimeout(() => setFrame(2), SHOW.done),
+        setTimeout(() => setFrame(null), SHOW.hide),
       ];
     };
     document.addEventListener("submit", onSubmit);
