@@ -7,6 +7,7 @@ import { formatDay, shiftDay, today } from "@/lib/dates";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 import { FoodTabs } from "../recipes/tabs";
 import { createPlan, deletePlan, logDay, replaceItem } from "./actions";
+import { Hero } from "@/components/hero";
 
 type Item = { id: number; day: string; meal: Meal; recipe_id: number; servings: number; logged: boolean; recipes: { title: string } | null };
 
@@ -33,7 +34,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   if (!active) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight">Питание</h1>
+        <Hero art="food" title="Питание" subtitle="Каталог блюд и рацион" />
         <FoodTabs active="plan" />
         <section className="card space-y-3">
           <h2 className="font-semibold">{plan ? "Рацион закончился" : "Рациона пока нет"}</h2>
@@ -58,7 +59,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Питание</h1>
+      <Hero art="food" title="Питание" subtitle="Каталог блюд и рацион" />
       <FoodTabs active="plan" />
 
       <section className="card">

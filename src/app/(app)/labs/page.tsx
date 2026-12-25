@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatRef, labNumber, labStatus } from "@/lib/labs";
 import { BodyTabs } from "../body/tabs";
 import { StatusMark } from "./status";
+import { Hero } from "@/components/hero";
 
 type Result = { name: string; name_key: string; value: number | null; value_text: string | null; unit: string | null; ref_low: number | null; ref_high: number | null; ref_text: string | null; lab_reports: { id: number; day: string } };
 const short = (day: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
@@ -27,7 +28,7 @@ export default async function LabsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Тело</h1>
+      <Hero art="labs" title="Анализы" subtitle="Показатели и их динамика" />
       <BodyTabs active="labs" />
 
       <Link href="/labs/new" className="btn">Добавить анализ</Link>
