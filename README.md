@@ -28,3 +28,8 @@ npm test         # тесты расчёта нормы
 ```
 
 Стек: Next.js 16, TypeScript, Tailwind CSS 4, Supabase (проект `health-app`, регион eu-central-1).
+
+## Развёртывание
+
+Сайт собирается на Vercel из ветки `main` при каждом слиянии. В настройках проекта Vercel заданы две переменные из `.env.example`.
+После смены адреса сайта его нужно указать в Supabase: Authentication → URL Configuration → Site URL и Redirect URLs (`<адрес>/auth/callback`).
