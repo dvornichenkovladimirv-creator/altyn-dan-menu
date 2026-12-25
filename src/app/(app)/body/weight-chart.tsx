@@ -11,7 +11,10 @@ const shortDate = (day: string) =>
 const kg = (n: number) => n.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 // График веса: точки — взвешивания, линия — сглаженный тренд, пунктир — цель.
-export function WeightChart({ points, target }: { points: Point[]; target: number | null }) {
+// legend: null — одна серия (линия идёт через сами точки), легенда не нужна.
+export function WeightChart({ points, target, unit = "кг", subject = "веса", legend = { points: "взвешивания", line: "тренд" } }: {
+  points: Point[]; target: number | null; unit?: string; subject?: string; legend?: { points: string; line: string } | null;
+}) {
   const [active, setActive] = useState<number | null>(null);
   if (points.length < 2) return null;
 
@@ -42,7 +45,7 @@ export function WeightChart({ points, target }: { points: Point[]; target: numbe
   return (
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full touch-pan-y select-none" role="img"
-        aria-label={`График веса: с ${shortDate(points[0].day)} по ${shortDate(last.day)}, сейчас ${kg(last.kg)} кг`}
+        aria-label={`График ${subject}: с ${shortDate(points[0].day)} по ${shortDate(last.day)}, сейчас ${kg(last.kg)} ${unit}`}
         onPointerMove={(e) => pick(e.clientX, e.currentTarget)} onPointerDown={(e) => pick(e.clientX, e.currentTarget)}
         onPointerLeave={() => setActive(null)}>
         {ticks.map((t) => (
@@ -79,12 +82,13 @@ export function WeightChart({ points, target }: { points: Point[]; target: numbe
 
       <figcaption className="mt-1 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" aria-live="polite">
         {a ? (
-          <span className="text-foreground">{shortDate(a.day)}: <b>{kg(a.kg)} кг</b>, тренд {kg(a.trend)}</span>
+          <span className="text-foreground">{shortDate(a.day)}: <b>{kg(a.kg)} {unit}</b>{legend ? `, ${legend.line} ${kg(a.trend)}` : ""}</span>
         ) : (
           <>
-            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-accent/30" />взвешивания</span>
-            <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-accent" />тренд</span>
-            {showTarget && <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-muted" />цель {kg(target!)} кг</span>}
+            {legend && <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-accent/30" />{legend.points}</span>}
+            {legend && <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-accent" />{legend.line}</span>}
+            {!legend && <span>Коснитесь графика, чтобы увидеть значение</span>}
+            {showTarget && <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-muted" />цель {kg(target!)} {unit}</span>}
           </>
         )}
       </figcaption>
