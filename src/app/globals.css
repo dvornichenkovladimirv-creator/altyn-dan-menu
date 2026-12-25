@@ -191,9 +191,9 @@ h1 { font-size: 1.3rem; line-height: 1.75rem; }
 .phase-b { opacity: 0; animation: phase-b 3s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .phase-m, .phase-b { animation-duration: 8s; } }
 
-/* Персонаж выпивает стакан воды. */
-.drink { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; pointer-events: none; }
-.drink-card { position: relative; width: 180px; height: 180px; overflow: hidden; border-radius: 9999px; border: 2px solid var(--carbs, #3db8ff); box-shadow: 0 0 28px rgb(61 184 255 / 0.55); animation: drink-pop 2.2s ease both; background: #121215; }
-.drink-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.18s ease; }
+/* Персонаж выпивает стакан воды. Кружок появляется у верхнего края, чтобы не закрывать счётчик воды. */
+.drink { position: fixed; inset: 0; z-index: 55; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(env(safe-area-inset-top) + 0.5rem); pointer-events: none; }
+.drink-card { position: relative; width: 128px; height: 128px; overflow: hidden; border-radius: 9999px; border: 2px solid var(--carbs, #3db8ff); box-shadow: 0 0 28px rgb(61 184 255 / 0.55); animation: drink-pop 4.2s ease both; background: #121215; }
+.drink-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.45s ease; }
 .drink-card img.on { opacity: 1; }
-@keyframes drink-pop { 0% { opacity: 0; transform: scale(0.6); } 10% { opacity: 1; transform: scale(1.05); } 16%, 86% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.9); } }
+@keyframes drink-pop { 0% { opacity: 0; transform: translateY(-24px) scale(0.7); } 8% { opacity: 1; transform: translateY(0) scale(1.04); } 12%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-16px) scale(0.92); } }
