@@ -6,13 +6,15 @@ import path from "node:path";
 const dir = path.dirname(new URL(import.meta.url).pathname);
 const read = (f) => fs.readFileSync(path.join(dir, f), "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
 const foods = new Set(read("foods-map.txt").map((l) => l.split("|")[0]));
+// Фото указывается, только если файл уже лежит в public/dishes: иначе карточка показывает заглушку.
+const hasPhoto = (slug) => fs.existsSync(path.join(dir, "..", "public", "dishes", `${slug}.webp`));
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 const recipes = [], ingredients = [], problems = [];
 for (const line of read("recipes.txt")) {
   const [slug, title, meal, servings, minutes, description, steps, items] = line.split("|");
   if (!["breakfast", "lunch", "dinner", "snack"].includes(meal)) problems.push(`${slug}: неизвестный приём пищи ${meal}`);
-  recipes.push(`(${q(slug)}, ${q(title)}, ${q(meal)}, ${Number(servings)}, ${Number(minutes)}, ${q(description)}, array[${steps.split(";;").map(q).join(", ")}], ${q(slug + ".webp")})`);
+  recipes.push(`(${q(slug)}, ${q(title)}, ${q(meal)}, ${Number(servings)}, ${Number(minutes)}, ${q(description)}, array[${steps.split(";;").map(q).join(", ")}], ${hasPhoto(slug) ? q(slug + ".webp") : "null"})`);
   items.split(";;").forEach((item, i) => {
     const [food, grams] = item.split("=");
     if (!foods.has(food)) problems.push(`${slug}: нет продукта «${food}»`);
