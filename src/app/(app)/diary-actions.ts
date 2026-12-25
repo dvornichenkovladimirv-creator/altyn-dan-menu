@@ -1,0 +1,95 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isDay, today } from "@/lib/dates";
+import { isMeal } from "@/lib/meals";
+
+export type FormState = { error?: string; values?: Record<string, string> };
+
+function num(v: FormDataEntryValue | null): number {
+  const s = String(v ?? "").trim().replace(",", ".");
+  return s ? Number(s) : NaN;
+}
+
+function target(formData: FormData) {
+  const day = formData.get("day");
+  const meal = formData.get("meal");
+  return { day: isDay(day) ? day : today(), meal: isMeal(meal) ? meal : null };
+}
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+export async function addFoodEntry(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { day, meal } = target(formData);
+  const grams = num(formData.get("grams"));
+  const foodId = Number(formData.get("food_id"));
+  if (!meal) return { error: "Выберите приём пищи" };
+  if (!(grams > 0 && grams <= 5000)) return { error: "Вес — от 1 до 5000 г" };
+
+  const supabase = await createClient();
+  // БЖУ берём из базы, а не из формы.
+  const { data: food } = await supabase.from("foods").select("id,name,kcal,protein,fat,carbs").eq("id", foodId).maybeSingle();
+  if (!food) return { error: "Продукт не найден" };
+
+  const k = grams / 100;
+  const { error } = await supabase.from("diary_entries").insert({
+    day, meal, food_id: food.id, title: food.name, grams,
+    kcal: r1(food.kcal * k), protein: r1(food.protein * k), fat: r1(food.fat * k), carbs: r1(food.carbs * k),
+  });
+  if (error) return { error: "Не удалось сохранить. Попробуйте ещё раз" };
+  revalidatePath("/");
+  redirect(`/?day=${day}`);
+}
+
+export async function addRecipeEntry(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { day, meal } = target(formData);
+  const servings = num(formData.get("servings"));
+  const recipeId = Number(formData.get("recipe_id"));
+  if (!meal) return { error: "Выберите приём пищи" };
+  if (!(servings > 0 && servings <= 20)) return { error: "Порций — от 0,25 до 20" };
+
+  const supabase = await createClient();
+  const [{ data: recipe }, { data: n }] = await Promise.all([
+    supabase.from("recipes").select("id,title").eq("id", recipeId).maybeSingle(),
+    supabase.from("recipe_nutrition").select("kcal,protein,fat,carbs").eq("recipe_id", recipeId).maybeSingle(),
+  ]);
+  if (!recipe || !n) return { error: "Блюдо не найдено" };
+
+  const { error } = await supabase.from("diary_entries").insert({
+    day, meal, recipe_id: recipe.id, title: recipe.title, servings,
+    kcal: r1(n.kcal * servings), protein: r1(n.protein * servings), fat: r1(n.fat * servings), carbs: r1(n.carbs * servings),
+  });
+  if (error) return { error: "Не удалось сохранить. Попробуйте ещё раз" };
+  revalidatePath("/");
+  redirect(`/?day=${day}`);
+}
+
+export async function deleteEntry(formData: FormData) {
+  const supabase = await createClient();
+  await supabase.from("diary_entries").delete().eq("id", Number(formData.get("id")));
+  revalidatePath("/");
+}
+
+export async function createFood(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
+  const fail = (error: string): FormState => ({ error, values });
+  const name = (values.name ?? "").trim();
+  const [kcal, protein, fat, carbs] = ["kcal", "protein", "fat", "carbs"].map((k) => num(formData.get(k)));
+
+  if (name.length < 2 || name.length > 120) return fail("Название — от 2 до 120 символов");
+  if (!(kcal >= 0 && kcal <= 950)) return fail("Калории на 100 г — от 0 до 950");
+  for (const [label, v] of [["Белки", protein], ["Жиры", fat], ["Углеводы", carbs]] as const)
+    if (!(v >= 0 && v <= 100)) return fail(`${label} на 100 г — от 0 до 100`);
+  if (protein + fat + carbs > 100) return fail("Сумма белков, жиров и углеводов не может быть больше 100 г");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("foods")
+    .insert({ name, kcal, protein, fat, carbs, halal: formData.get("not_halal") !== "on", category: "Мои продукты" })
+    .select("id").single();
+  if (error || !data) return fail("Не удалось сохранить. Попробуйте ещё раз");
+
+  const { day, meal } = target(formData);
+  redirect(`/add/food/${data.id}?day=${day}${meal ? `&meal=${meal}` : ""}`);
+}

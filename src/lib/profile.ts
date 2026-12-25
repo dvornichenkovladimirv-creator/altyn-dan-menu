@@ -1,0 +1,52 @@
+import { createClient } from "@/lib/supabase/server";
+import { applyOverrides, calcTargets, type Activity, type Body, type Goal, type Sex } from "@/lib/nutrition";
+
+export type Profile = {
+  id: string;
+  name: string | null;
+  sex: Sex | null;
+  birth_date: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  activity: Activity | null;
+  goal: Goal | null;
+  halal: boolean;
+  kcal_override: number | null;
+  protein_override: number | null;
+  fat_override: number | null;
+  carbs_override: number | null;
+};
+
+export async function getProfile(): Promise<{ email: string; profile: Profile | null }> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { email: "", profile: null };
+  const { data } = await supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle();
+  return { email: auth.user.email ?? "", profile: (data as Profile | null) ?? null };
+}
+
+export function toBody(p: Profile | null): Body | null {
+  if (!p?.sex || !p.birth_date || !p.height_cm || !p.weight_kg || !p.activity || !p.goal) return null;
+  return {
+    sex: p.sex,
+    birthDate: p.birth_date,
+    heightCm: Number(p.height_cm),
+    weightKg: Number(p.weight_kg),
+    activity: p.activity,
+    goal: p.goal,
+  };
+}
+
+export function profileTargets(p: Profile | null) {
+  const body = toBody(p);
+  if (!body || !p) return null;
+  const calc = calcTargets(body);
+  const final = applyOverrides(calc, {
+    kcal: p.kcal_override,
+    protein: p.protein_override,
+    fat: p.fat_override,
+    carbs: p.carbs_override,
+  });
+  const manual = [p.kcal_override, p.protein_override, p.fat_override, p.carbs_override].some((v) => v != null);
+  return { calc, final, manual };
+}

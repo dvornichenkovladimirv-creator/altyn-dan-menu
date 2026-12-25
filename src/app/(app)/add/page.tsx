@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/profile";
+import { isDay, today } from "@/lib/dates";
+import { MEALS, fmt, isMeal } from "@/lib/meals";
+import { nutritionFor, type Nutrition } from "@/lib/recipes";
+import { SearchBox } from "./search-box";
+
+type Food = { id: number; name: string; kcal: number; protein: number; fat: number; carbs: number; owner_id: string | null };
+type Recipe = { id: number; title: string; recipe_nutrition?: Nutrition };
+
+export default async function AddPage({ searchParams }: { searchParams: Promise<{ q?: string; meal?: string; day?: string }> }) {
+  const sp = await searchParams;
+  const day = isDay(sp.day) ? sp.day : today();
+  const meal = isMeal(sp.meal) ? sp.meal : "snack";
+  const q = (sp.q ?? "").trim().slice(0, 60);
+  const ctx = `day=${day}&meal=${meal}`;
+
+  const supabase = await createClient();
+  const { profile } = await getProfile();
+  const halalOnly = profile?.halal ?? false;
+
+  let foods: Food[] = [];
+  let recipes: Recipe[] = [];
+  let recent = false;
+
+  if (q) {
+    const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+    let fq = supabase.from("foods").select("id,name,kcal,protein,fat,carbs,owner_id").ilike("name", like).order("name").limit(40);
+    if (halalOnly) fq = fq.eq("halal", true);
+    const [f, r] = await Promise.all([
+      fq,
+      supabase.from("recipes").select("id,title").ilike("title", like).order("title").limit(10),
+    ]);
+    foods = (f.data ?? []) as Food[];
+    const found = (r.data ?? []) as Recipe[];
+    const nutrition = await nutritionFor(supabase, found.map((x) => x.id));
+    recipes = found.map((x) => ({ ...x, recipe_nutrition: nutrition.get(x.id) }))
+      .filter((x) => x.recipe_nutrition && (!halalOnly || x.recipe_nutrition.halal));
+  } else {
+    // Без запроса показываем то, что добавляли недавно.
+    const { data } = await supabase.from("diary_entries").select("food_id").not("food_id", "is", null).order("id", { ascending: false }).limit(60);
+    const ids = [...new Set((data ?? []).map((d) => d.food_id as number))].slice(0, 12);
+    if (ids.length) {
+      const f = await supabase.from("foods").select("id,name,kcal,protein,fat,carbs,owner_id").in("id", ids);
+      foods = ((f.data ?? []) as Food[]).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+      recent = true;
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <header className="flex items-center gap-3">
+        <Link href={`/?day=${day}`} aria-label="Назад" className="grid size-10 place-items-center rounded-full border border-line bg-surface text-lg">‹</Link>
+        <h1 className="text-xl font-bold tracking-tight">{MEALS[meal]}: добавить</h1>
+      </header>
+
+      <Suspense><SearchBox initial={q} /></Suspense>
+
+      {recipes.length > 0 && (
+        <section>
+          <h2 className="label">Блюда</h2>
+          <ul className="card divide-y divide-line !py-1">
+            {recipes.map((r) => (
+              <li key={r.id}>
+                <Link href={`/recipes/${r.id}?${ctx}`} className="flex items-center justify-between gap-3 py-3">
+                  <span className="font-medium">{r.title}</span>
+                  <span className="shrink-0 text-sm text-muted">{fmt(Number(r.recipe_nutrition?.kcal ?? 0))} ккал/порц.</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {foods.length > 0 && (
+        <section>
+          <h2 className="label">{recent ? "Недавние" : "Продукты"}</h2>
+          <ul className="card divide-y divide-line !py-1">
+            {foods.map((f) => (
+              <li key={f.id}>
+                <Link href={`/add/food/${f.id}?${ctx}`} className="block py-3">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="font-medium">{f.name}</span>
+                    <span className="shrink-0 text-sm text-muted">{fmt(Number(f.kcal))} ккал</span>
+                  </span>
+                  <span className="text-sm text-muted">
+                    на 100 г · Б {fmt(Number(f.protein), 1)} · Ж {fmt(Number(f.fat), 1)} · У {fmt(Number(f.carbs), 1)}{f.owner_id ? " · мой продукт" : ""}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {q && foods.length === 0 && recipes.length === 0 && (
+        <p className="card text-muted">По запросу «{q}» ничего не найдено. Добавьте продукт сами — по данным с упаковки.</p>
+      )}
+      {!q && !recent && (
+        <p className="card text-muted">Начните вводить название: «гречка», «куриная грудка», «плов».</p>
+      )}
+
+      <Link href={`/add/new?${ctx}${q ? `&name=${encodeURIComponent(q)}` : ""}`} className="btn !bg-surface !text-accent border border-line">Свой продукт</Link>
+    </div>
+  );
+}

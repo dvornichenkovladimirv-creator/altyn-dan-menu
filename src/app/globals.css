@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6f7f4;
+  --surface: #ffffff;
+  --foreground: #16201a;
+  --muted: #6b7670;
+  --line: #e3e7e1;
+  --accent: #1f7a4d;
+  --accent-soft: #e4f2ea;
+  --protein: #c2553f;
+  --fat: #c99a1c;
+  --carbs: #3f78c2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #101512;
+    --surface: #18201b;
+    --foreground: #e9efea;
+    --muted: #93a099;
+    --line: #29332d;
+    --accent: #4fbf87;
+    --accent-soft: #1b3327;
+    --protein: #e58671;
+    --fat: #e2bb4b;
+    --carbs: #74a5e6;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-protein: var(--protein);
+  --color-fat: var(--fat);
+  --color-carbs: var(--carbs);
+  --font-sans: var(--font-app);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.field {
+  @apply w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-base outline-none focus:border-accent;
+}
+.label {
+  @apply mb-1.5 block text-sm font-medium text-muted;
+}
+.btn {
+  @apply inline-flex w-full items-center justify-center rounded-xl bg-accent px-4 py-3 text-base font-semibold text-white disabled:opacity-60;
+}
+.card {
+  @apply rounded-2xl border border-line bg-surface p-4;
+}
