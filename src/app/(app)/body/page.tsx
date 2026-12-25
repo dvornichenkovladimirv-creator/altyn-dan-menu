@@ -9,7 +9,7 @@ import { deletePhoto, deleteWeight } from "./actions";
 import { BodyTabs } from "./tabs";
 import { Hero } from "@/components/hero";
 
-type Measure = Record<(typeof MEASURES)[number][0], number | null> & { day: string };
+type Measure = Record<(typeof MEASURES)[number][0], number | null> & { day: string; body_fat_estimated: boolean };
 const kg = (n: number) => n.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const signed = (n: number, unit: string) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${kg(Math.abs(n))} ${unit}`;
 const short = (day: string) =>
@@ -21,7 +21,7 @@ export default async function BodyPage() {
   const [{ profile }, weights, measures, photos] = await Promise.all([
     getProfile(),
     supabase.from("weight_entries").select("id,day,kg").order("day").limit(400),
-    supabase.from("measurements").select("day,neck_cm,chest_cm,waist_cm,hips_cm,thigh_cm,biceps_cm,body_fat_pct").order("day", { ascending: false }).limit(60),
+    supabase.from("measurements").select("day,neck_cm,chest_cm,waist_cm,hips_cm,thigh_cm,biceps_cm,body_fat_pct,body_fat_estimated").order("day", { ascending: false }).limit(60),
     supabase.from("progress_photos").select("id,day,path").order("day", { ascending: false }).limit(30),
   ]);
 
@@ -109,7 +109,7 @@ export default async function BodyPage() {
               const delta = before ? Math.round((Number(cur[key]) - Number(before[key])) * 10) / 10 : null;
               return (
                 <div key={key}>
-                  <dt className="text-sm text-muted">{label}</dt>
+                  <dt className="text-sm text-muted">{label}{key === "body_fat_pct" && cur.body_fat_estimated ? " · расчёт" : ""}</dt>
                   <dd className="font-semibold">{kg(Number(cur[key]))} {unit}
                     {delta != null && delta !== 0 && <span className="ml-1.5 text-sm font-normal text-muted">{signed(delta, unit)}</span>}
                   </dd>

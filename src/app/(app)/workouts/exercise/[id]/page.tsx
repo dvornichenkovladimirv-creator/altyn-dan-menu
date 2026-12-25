@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDay } from "@/lib/dates";
 import { best1rm, formatSet, volume, type SetRow } from "@/lib/training";
 import { WeightChart } from "../../../body/weight-chart";
+import { ExerciseGuide } from "../../guide";
 
 type Row = { workouts: { id: number; day: string }; workout_sets: (SetRow & { position: number })[] };
 const n = (v: number, d = 1) => v.toLocaleString("ru-RU", { maximumFractionDigits: d });
@@ -37,6 +38,8 @@ export default async function ExercisePage({ params }: { params: Promise<{ id: s
           <p className="text-sm text-muted">{ex.muscle} · {rows.length} трен.</p>
         </div>
       </header>
+
+      <section className="card"><h2 className="font-semibold">Техника</h2><ExerciseGuide name={ex.name} open /></section>
 
       {rows.length === 0 && <p className="card text-muted">Это упражнение ещё не встречалось в тренировках с записанными подходами.</p>}
 

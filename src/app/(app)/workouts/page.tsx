@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDay, shiftDay, today } from "@/lib/dates";
 import { volume, type SetRow } from "@/lib/training";
 import { createWorkout, repeatWorkout } from "./actions";
+import { PROGRAMS } from "@/lib/programs";
 import { Hero } from "@/components/hero";
 
 type Row = { id: number; day: string; title: string; workout_exercises: { exercises: { name: string } | null; workout_sets: SetRow[] }[] };
@@ -27,6 +28,21 @@ export default async function WorkoutsPage() {
           <div><dt className="text-sm text-muted">За 30 дней</dt><dd className="text-2xl font-bold">{month}</dd></div>
         </dl>
         <form action={createWorkout} className="mt-3"><button className="btn">Новая тренировка</button></form>
+      </section>
+
+      <section className="card">
+        <h2 className="font-semibold">Готовые программы</h2>
+        <p className="text-sm text-muted">По известным методикам. Выберите — упражнения и план подставятся сами.</p>
+        <ul className="mt-2 divide-y divide-line">
+          {PROGRAMS.map((p) => (
+            <li key={p.slug}>
+              <Link href={`/workouts/programs/${p.slug}`} className="flex items-center justify-between gap-3 py-2.5">
+                <span className="min-w-0"><span className="block font-medium">{p.title}</span><span className="block text-xs text-muted">{p.level} · {p.schedule}</span></span>
+                <span aria-hidden className="text-lg text-muted">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {rows.length === 0 && <p className="card text-muted">Тренировок пока нет. Начните новую — упражнения выбираются из справочника, подходы записываются в два касания.</p>}

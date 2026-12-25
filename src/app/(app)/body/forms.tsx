@@ -56,7 +56,10 @@ export function MeasureForm({ day }: { day: string }) {
           <input id="m-day" name="day" type="date" required defaultValue={day} max={day} className="field" />
         </div>
       </div>
-      <p className="text-sm text-muted">Заполняйте только то, что измерили. Мерить лучше утром, в одних и тех же местах.</p>
+      <p className="text-sm text-muted">
+        Заполняйте только то, что измерили. Процент жира можно не вводить: он посчитается сам по талии и шее (женщинам нужны ещё бёдра)
+        и росту из профиля. Это оценка по методу ВМС США с погрешностью около 3–4 %, а не измерение.
+      </p>
       {state.error && <p role="alert" className="text-sm text-protein">{state.error}</p>}
       {state.ok && <p role="status" className="text-sm text-accent">Сохранено</p>}
       <button className="btn" disabled={pending}>{pending ? "Сохраняем…" : "Сохранить замеры"}</button>
