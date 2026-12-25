@@ -102,9 +102,10 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
         <p className="card text-muted">Начните вводить название: «гречка», «куриная грудка», «плов».</p>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
+        <Link href={`/add/photo?${ctx}`} className="btn !bg-surface !text-accent border border-line">Фото</Link>
         <Link href={`/add/barcode?${ctx}`} className="btn !bg-surface !text-accent border border-line">Штрихкод</Link>
-        <Link href={`/add/new?${ctx}${q ? `&name=${encodeURIComponent(q)}` : ""}`} className="btn !bg-surface !text-accent border border-line">Свой продукт</Link>
+        <Link href={`/add/new?${ctx}${q ? `&name=${encodeURIComponent(q)}` : ""}`} className="btn !bg-surface !text-accent border border-line">Свой</Link>
       </div>
     </div>
   );
