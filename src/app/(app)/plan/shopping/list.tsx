@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { amount } from "./amount";
 
 type Group = { category: string; items: { id: number; name: string; grams: number }[] };
 
-const amount = (g: number) => (g >= 1000 ? `${(g / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} кг` : `${Math.round(g / 5) * 5 || 5} г`);
 
 // Отметки хранятся в телефоне и привязаны к рациону и периоду: новый рацион — чистый список.
 export function ShoppingList({ groups, storageKey }: { groups: Group[]; storageKey: string }) {

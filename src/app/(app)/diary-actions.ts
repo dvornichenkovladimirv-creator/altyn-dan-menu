@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isDay, today } from "@/lib/dates";
+import { isDay, shiftDay, today } from "@/lib/dates";
 import { isMeal } from "@/lib/meals";
 import { isBarcode } from "@/lib/off";
 
@@ -96,4 +96,16 @@ export async function createFood(_prev: FormState, formData: FormData): Promise<
 
   const { day, meal } = target(formData);
   redirect(`/add/food/${data.id}?day=${day}${meal ? `&meal=${meal}` : ""}`);
+}
+
+// Копирует вчерашний приём пищи в выбранный день: те же продукты, вес и БЖУ.
+export async function repeatYesterday(formData: FormData) {
+  const { day, meal } = target(formData);
+  if (!meal) return;
+  const supabase = await createClient();
+  const { data: rows } = await supabase.from("diary_entries")
+    .select("food_id,recipe_id,title,grams,servings,kcal,protein,fat,carbs").eq("day", shiftDay(day, -1)).eq("meal", meal).order("id");
+  if (!rows?.length) return;
+  await supabase.from("diary_entries").insert(rows.map((r) => ({ ...r, day, meal })));
+  revalidatePath("/");
 }

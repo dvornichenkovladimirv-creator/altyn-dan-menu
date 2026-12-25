@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDay, isDay, shiftDay, today } from "@/lib/dates";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 import { daysWord, streak, waterGoal, type HabitKind } from "@/lib/habits";
-import { deleteEntry } from "./diary-actions";
+import { deleteEntry, repeatYesterday } from "./diary-actions";
+import { summarize } from "@/lib/week";
+import { trend } from "@/lib/weight";
 import { addWater, toggleHabit } from "./today-actions";
 
 type Entry = {
@@ -34,11 +36,33 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const { final } = targets;
 
   const supabase = await createClient();
-  const [entriesRes, waterRes, habitsRes] = await Promise.all([
+  const weekStart = shiftDay(now, -6);
+  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights] = await Promise.all([
     supabase.from("diary_entries").select("id,meal,title,grams,servings,kcal,protein,fat,carbs").eq("day", day).order("id"),
     supabase.from("water_days").select("ml").eq("day", day).maybeSingle(),
     isToday ? supabase.from("habits").select("id,title,kind,start_day,habit_marks(day)").eq("archived", false).order("id") : Promise.resolve({ data: [] }),
+    supabase.from("diary_entries").select("meal,title").eq("day", shiftDay(day, -1)).order("id"),
+    isToday ? supabase.from("diary_entries").select("day,kcal").gte("day", weekStart).lte("day", now) : Promise.resolve({ data: [] }),
+    isToday ? supabase.from("water_days").select("day,ml").gte("day", weekStart).lte("day", now) : Promise.resolve({ data: [] }),
+    isToday ? supabase.from("workouts").select("id", { count: "exact", head: true }).gte("day", weekStart).lte("day", now) : Promise.resolve({ count: 0 }),
+    isToday ? supabase.from("weight_entries").select("day,kg").gte("day", shiftDay(now, -45)).order("day") : Promise.resolve({ data: [] }),
   ]);
+  const yesterday = (prevRes.data ?? []) as { meal: Meal; title: string }[];
+
+  // Сводка за 7 дней: калории по дням, вода, тренировки и изменение сглаженного веса.
+  const weekDays = Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i)).map((d) => ({
+    day: d,
+    kcal: Math.round(((weekFood.data ?? []) as { day: string; kcal: number }[]).filter((e) => e.day === d).reduce((a, e) => a + Number(e.kcal), 0)),
+    water: ((weekWater.data ?? []) as { day: string; ml: number }[]).find((w) => w.day === d)?.ml ?? 0,
+  }));
+  const weightPoints = ((weekWeights.data ?? []) as { day: string; kg: number }[]).map((w) => ({ day: w.day, kg: Number(w.kg) }));
+  const smooth = trend(weightPoints);
+  const before = weightPoints.map((p, i) => ({ p, i })).filter((x) => x.p.day <= weekStart).pop();
+  const weightChange = weightPoints.length >= 2 && before && weightPoints[weightPoints.length - 1].day > weekStart
+    ? Math.round((smooth[smooth.length - 1] - smooth[before.i]) * 10) / 10 : null;
+  // Сегодняшний день ещё не закончен, поэтому в средние он не входит (на графике он есть).
+  const week = isToday ? summarize(weekDays.filter((d) => d.day !== now), final.kcal, (weekWorkouts as { count: number | null }).count ?? 0, weightChange, profile.goal!) : null;
+  const weekMax = Math.max(final.kcal * 1.25, ...weekDays.map((d) => d.kcal));
   const entries = (entriesRes.data ?? []) as Entry[];
   const habits = (habitsRes.data ?? []) as unknown as Habit[];
 
@@ -161,8 +185,35 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </section>
       )}
 
+      {week && (
+        <section className="card">
+          <h2 className="font-semibold">Неделя</h2>
+          <p className="mt-1 text-sm">{week.verdict}</p>
+          <ol className="relative mt-3 flex h-20 items-end gap-1.5" aria-label="Калории по дням за 7 дней">
+            <span aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted/60" style={{ bottom: `${(final.kcal / weekMax) * 100}%` }} />
+            {weekDays.map((d) => (
+              <li key={d.day} className="flex h-full flex-1 flex-col justify-end" title={`${formatDay(d.day)}: ${fmt(d.kcal)} ккал`}>
+                <span className={`bar block rounded-t-md ${d.kcal > final.kcal * 1.07 ? "bg-protein" : "bg-accent"} ${d.kcal === 0 ? "opacity-0" : ""}`} style={{ height: `${Math.max(3, (d.kcal / weekMax) * 100)}%`, transformOrigin: "bottom" }} />
+                <span className="sr-only">{formatDay(d.day)}: {fmt(d.kcal)} ккал</span>
+              </li>
+            ))}
+          </ol>
+          <ol aria-hidden className="mt-1 flex gap-1.5 text-center text-[10px] text-muted">
+            {weekDays.map((d) => <li key={d.day} className="flex-1">{new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" }).format(new Date(`${d.day}T00:00:00Z`))}</li>)}
+          </ol>
+          <p className="mt-1 text-[11px] text-muted">Пунктир — норма {fmt(final.kcal)} ккал</p>
+          <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
+            <div><dd className="font-semibold">{week.avgKcal != null ? fmt(week.avgKcal) : "—"}</dd><dt className="text-[11px] text-muted">ккал в день</dt></div>
+            <div><dd className="font-semibold">{week.avgWater != null ? `${fmt(week.avgWater / 1000, 1)} л` : "—"}</dd><dt className="text-[11px] text-muted">воды в день</dt></div>
+            <div><dd className="font-semibold">{week.workouts}</dd><dt className="text-[11px] text-muted">тренировок</dt></div>
+            <div><dd className="font-semibold">{week.weightChange != null ? `${week.weightChange > 0 ? "+" : week.weightChange < 0 ? "−" : ""}${fmt(Math.abs(week.weightChange), 1)} кг` : "—"}</dd><dt className="text-[11px] text-muted">вес</dt></div>
+          </dl>
+        </section>
+      )}
+
       {MEAL_KEYS.map((meal) => {
         const list = entries.filter((e) => e.meal === meal);
+        const before = yesterday.filter((e) => e.meal === meal);
         return (
           <section key={meal} className="card">
             <div className="flex items-baseline justify-between">
@@ -188,7 +239,17 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                 ))}
               </ul>
             )}
-            <Link href={`/add?meal=${meal}&day=${day}`} className="mt-2 inline-block py-1 font-semibold text-accent">+ Добавить</Link>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <Link href={`/add?meal=${meal}&day=${day}`} className="py-1 font-semibold text-accent">+ Добавить</Link>
+              {list.length === 0 && before.length > 0 && (
+                <form action={repeatYesterday}>
+                  <input type="hidden" name="day" value={day} /><input type="hidden" name="meal" value={meal} />
+                  <button className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-accent" title={before.map((e) => e.title).join(", ")}>
+                    Как вчера ({before.length})
+                  </button>
+                </form>
+              )}
+            </div>
           </section>
         );
       })}
