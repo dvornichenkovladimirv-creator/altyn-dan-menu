@@ -151,3 +151,12 @@ body::before {
 .neon-glow { filter: drop-shadow(0 0 calc(var(--neon) * 7px) var(--accent)); }
 .neon-text { text-shadow: 0 0 calc(var(--neon) * 16px) rgb(255 122 26 / 0.55); }
 .art { box-shadow: 0 0 0 calc(var(--neon) * 1px) rgb(255 122 26 / 0.55), 0 0 calc(var(--neon) * 18px) rgb(255 122 26 / 0.35); }
+
+/* Иллюстрации разделов: тёмная версия показывается только в тёмной теме. */
+.art-dark { display: none; }
+:root[data-theme="dark"] .art-dark { display: block; }
+:root[data-theme="dark"] .art-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .art-dark { display: block; }
+  :root[data-theme="system"] .art-light { display: none; }
+}

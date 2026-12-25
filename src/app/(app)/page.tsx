@@ -6,6 +6,7 @@ import { formatDay, isDay, shiftDay, today } from "@/lib/dates";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 import { daysWord, streak, waterGoal, type HabitKind } from "@/lib/habits";
 import { deleteEntry, repeatYesterday } from "./diary-actions";
+import { Art } from "@/components/hero";
 import { summarize } from "@/lib/week";
 import { trend } from "@/lib/weight";
 import { addWater, toggleHabit } from "./today-actions";
@@ -125,8 +126,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
       <section className="card rise-2">
         <div className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/art/water.webp" alt="" width={56} height={56} className="art size-14 shrink-0 rounded-xl" />
+          <Art name="water" className="size-14 rounded-xl" size={56} />
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold">Вода</h2>
             <p className="text-sm text-muted"><b className="text-foreground">{fmt(water / 1000, 2)} л</b> из {fmt(goal / 1000, 2)} л{water >= goal ? " · цель достигнута" : ""}</p>
@@ -150,8 +150,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       {isToday && (
         <section className="card rise-3">
           <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/habits.webp" alt="" width={56} height={56} className="art size-14 shrink-0 rounded-xl" />
+            <Art name="habits" className="size-14 rounded-xl" size={56} />
             <div className="min-w-0 flex-1">
               <h2 className="font-semibold">Привычки</h2>
               <p className="text-sm text-muted">{habits.length ? "Отметьте сегодняшний день" : "Выработать полезное или бросить вредное"}</p>
