@@ -8,23 +8,50 @@
   --line: #e3e7e1;
   --accent: #1f7a4d;
   --accent-soft: #e4f2ea;
+  --on-accent: #ffffff;
   --protein: #c2553f;
   --fat: #c99a1c;
   --carbs: #3f78c2;
+  /* --neon: 0 выключает неоновые детали тёмной темы, 1 включает. */
+  --neon: 0;
+  --glow: none;
+  --glow-soft: none;
 }
 
+/* Тёмная тема — чёрно-оранжевая с неоновыми линиями. Включается явно (data-theme="dark")
+   или по настройке телефона (data-theme="system"). */
+:root[data-theme="dark"] {
+  --background: #08080a;
+  --surface: #121215;
+  --foreground: #f6f1e9;
+  --muted: #a19a8f;
+  --line: #27272d;
+  --accent: #ff7a1a;
+  --accent-soft: #2b1806;
+  --on-accent: #160b02;
+  --protein: #ff5d73;
+  --fat: #ffc53d;
+  --carbs: #3db8ff;
+  --neon: 1;
+  --glow: 0 0 22px rgb(255 122 26 / 0.45);
+  --glow-soft: 0 0 0 1px rgb(255 122 26 / 0.08), 0 10px 30px -18px rgb(255 122 26 / 0.55);
+}
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #101512;
-    --surface: #18201b;
-    --foreground: #e9efea;
-    --muted: #93a099;
-    --line: #29332d;
-    --accent: #4fbf87;
-    --accent-soft: #1b3327;
-    --protein: #e58671;
-    --fat: #e2bb4b;
-    --carbs: #74a5e6;
+  :root[data-theme="system"] {
+    --background: #08080a;
+    --surface: #121215;
+    --foreground: #f6f1e9;
+    --muted: #a19a8f;
+    --line: #27272d;
+    --accent: #ff7a1a;
+    --accent-soft: #2b1806;
+    --on-accent: #160b02;
+    --protein: #ff5d73;
+    --fat: #ffc53d;
+    --carbs: #3db8ff;
+    --neon: 1;
+    --glow: 0 0 22px rgb(255 122 26 / 0.45);
+    --glow-soft: 0 0 0 1px rgb(255 122 26 / 0.08), 0 10px 30px -18px rgb(255 122 26 / 0.55);
   }
 }
 
@@ -36,6 +63,7 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
   --color-protein: var(--protein);
   --color-fat: var(--fat);
   --color-carbs: var(--carbs);
@@ -54,10 +82,26 @@ body {
   @apply mb-1.5 block text-sm font-medium text-muted;
 }
 .btn {
-  @apply inline-flex w-full items-center justify-center rounded-xl bg-accent px-4 py-3 text-base font-semibold text-white disabled:opacity-60;
+  @apply inline-flex w-full items-center justify-center rounded-xl bg-accent px-4 py-3 text-base font-semibold text-on-accent disabled:opacity-60;
+  box-shadow: var(--glow);
 }
 .card {
-  @apply rounded-2xl border border-line bg-surface p-4;
+  @apply relative rounded-2xl border border-line bg-surface p-4;
+  box-shadow: var(--glow-soft);
+}
+/* Неоновая линия по верхнему краю карточки. */
+.card::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: -1px;
+  width: 64px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  box-shadow: 0 0 10px var(--accent);
+  opacity: var(--neon);
+  pointer-events: none;
 }
 
 /* Движение: карточки мягко появляются, кнопки отзываются на нажатие, шкалы заполняются. */
@@ -80,3 +124,30 @@ a.block:active, li > a:active { transform: scale(0.985); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Неоновые детали тёмной темы. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--neon);
+  background:
+    radial-gradient(60% 34% at 85% -6%, rgb(255 122 26 / 0.20), transparent 70%),
+    radial-gradient(45% 26% at 0% 38%, rgb(255 122 26 / 0.07), transparent 70%),
+    repeating-linear-gradient(118deg, transparent 0 46px, rgb(255 122 26 / 0.035) 46px 47px);
+}
+.neon-top { position: relative; }
+.neon-top::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent) 30%, var(--accent) 70%, transparent);
+  box-shadow: 0 0 12px var(--accent);
+  opacity: var(--neon);
+}
+.neon-glow { filter: drop-shadow(0 0 calc(var(--neon) * 7px) var(--accent)); }
+.neon-text { text-shadow: 0 0 calc(var(--neon) * 16px) rgb(255 122 26 / 0.55); }
+.art { box-shadow: 0 0 0 calc(var(--neon) * 1px) rgb(255 122 26 / 0.55), 0 0 calc(var(--neon) * 18px) rgb(255 122 26 / 0.35); }

@@ -1,6 +1,7 @@
 import { getProfile, toBody } from "@/lib/profile";
 import { signOut } from "@/app/login/actions";
 import { ProfileForm } from "./form";
+import { ThemeSwitch } from "./theme";
 
 export default async function ProfilePage() {
   const { email, profile } = await getProfile();
@@ -24,6 +25,8 @@ export default async function ProfilePage() {
       </header>
 
       <ProfileForm initial={initial} isNew={isNew} />
+
+      {!isNew && <ThemeSwitch />}
 
       <form action={signOut}>
         <button className="w-full py-3 text-sm font-semibold text-muted">Выйти</button>

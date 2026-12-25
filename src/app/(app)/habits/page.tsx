@@ -44,7 +44,7 @@ export default async function HabitsPage() {
               <form action={toggleHabit}>
                 <input type="hidden" name="id" value={h.id} />
                 <button aria-pressed={marked}
-                  className={`rounded-xl border px-3.5 py-2 text-sm font-semibold ${marked ? (h.kind === "build" ? "border-accent bg-accent text-white" : "border-protein bg-protein text-white") : "border-line bg-surface text-accent"}`}>
+                  className={`rounded-xl border px-3.5 py-2 text-sm font-semibold ${marked ? (h.kind === "build" ? "border-accent bg-accent text-on-accent" : "border-protein bg-protein text-white") : "border-line bg-surface text-accent"}`}>
                   {h.kind === "build" ? (marked ? "✓ Сделано" : "Отметить") : marked ? "Срыв отмечен" : "Был срыв"}
                 </button>
               </form>

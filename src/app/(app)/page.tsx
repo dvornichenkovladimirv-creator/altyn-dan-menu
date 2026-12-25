@@ -70,11 +70,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <svg viewBox="0 0 120 120" className="size-full -rotate-90">
               <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" strokeWidth="11" />
               <circle cx="60" cy="60" r="52" fill="none" stroke={left < 0 ? "var(--protein)" : "var(--accent)"} strokeWidth="11" strokeLinecap="round"
-                strokeDasharray={RING} strokeDashoffset={RING * (1 - share)} className="ring" style={{ "--ring-len": RING } as React.CSSProperties} />
+                strokeDasharray={RING} strokeDashoffset={RING * (1 - share)} className="ring neon-glow" style={{ "--ring-len": RING } as React.CSSProperties} />
             </svg>
             <div className="absolute inset-0 grid place-items-center text-center">
               <div>
-                <p className="text-2xl font-bold leading-none tracking-tight">{fmt(Math.abs(left))}</p>
+                <p className="neon-text text-2xl font-bold leading-none tracking-tight">{fmt(Math.abs(left))}</p>
                 <p className="mt-1 text-[11px] leading-tight text-muted">{left >= 0 ? "ккал осталось" : "ккал перебор"}</p>
               </div>
             </div>
@@ -102,7 +102,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       <section className="card rise-2">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/art/water.webp" alt="" width={56} height={56} className="size-14 shrink-0 rounded-xl" />
+          <img src="/art/water.webp" alt="" width={56} height={56} className="art size-14 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold">Вода</h2>
             <p className="text-sm text-muted"><b className="text-foreground">{fmt(water / 1000, 2)} л</b> из {fmt(goal / 1000, 2)} л{water >= goal ? " · цель достигнута" : ""}</p>
@@ -115,7 +115,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </ol>
         {isToday && (
           <form action={addWater} className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
-            <button name="ml" value="250" className="btn !bg-carbs">+ стакан</button>
+            <button name="ml" value="250" className="btn !bg-carbs !shadow-none">+ стакан</button>
             <button name="ml" value="500" className="btn !bg-surface !text-carbs border border-line">+ 0,5 л</button>
             <button name="ml" value="-250" aria-label="Убрать стакан" disabled={water === 0} className="rounded-xl border border-line bg-surface px-4 text-lg text-muted disabled:opacity-40">−</button>
           </form>
@@ -127,7 +127,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <section className="card rise-3">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/habits.webp" alt="" width={56} height={56} className="size-14 shrink-0 rounded-xl" />
+            <img src="/art/habits.webp" alt="" width={56} height={56} className="art size-14 shrink-0 rounded-xl" />
             <div className="min-w-0 flex-1">
               <h2 className="font-semibold">Привычки</h2>
               <p className="text-sm text-muted">{habits.length ? "Отметьте сегодняшний день" : "Выработать полезное или бросить вредное"}</p>
@@ -149,7 +149,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                     <form action={toggleHabit}>
                       <input type="hidden" name="id" value={h.id} />
                       <button aria-pressed={marked} aria-label={h.kind === "build" ? `Отметить: ${h.title}` : `Срыв: ${h.title}`}
-                        className={`grid size-10 place-items-center rounded-full border-2 text-lg font-bold ${marked ? (h.kind === "build" ? "pop border-accent bg-accent text-white" : "pop border-protein bg-protein text-white") : "border-line text-muted"}`}>
+                        className={`grid size-10 place-items-center rounded-full border-2 text-lg font-bold ${marked ? (h.kind === "build" ? "pop border-accent bg-accent text-on-accent" : "pop border-protein bg-protein text-white") : "border-line text-muted"}`}>
                         {h.kind === "build" ? "✓" : "✕"}
                       </button>
                     </form>

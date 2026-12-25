@@ -22,7 +22,7 @@ export function SetForm({ workoutId, weId, kind, last }: {
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">{unit}</span>
           </label>
         ))}
-        <button className="rounded-xl bg-accent px-4 py-2.5 font-semibold text-white disabled:opacity-60" disabled={pending}
+        <button className="rounded-xl bg-accent px-4 py-2.5 font-semibold text-on-accent disabled:opacity-60" disabled={pending}
           aria-label="Добавить подход">{pending ? "…" : "+"}</button>
       </div>
       {state.error && <p role="alert" className="mt-1 text-sm text-protein">{state.error}</p>}
