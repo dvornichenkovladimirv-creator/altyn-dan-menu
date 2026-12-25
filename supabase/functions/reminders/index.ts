@@ -1,0 +1,115 @@
+// Рассылка напоминаний (вода, взвешивание) через Web Push. Работает в Supabase Edge Functions (Deno).
+// GET  — открытый ключ для подписки браузера.
+// POST с заголовком x-cron-secret — плановый запуск раз в час (pg_cron).
+// POST с Authorization пользователя — тестовое уведомление ему самому.
+// Ключи подписи создаются при первом запуске и хранятся в таблице app_secrets.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const SITE = "https://altyn-dan-menu.vercel.app";
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+async function secret(name: string, make?: () => string): Promise<string | null> {
+  const read = async () => (await db.from("app_secrets").select("value").eq("name", name).maybeSingle()).data?.value ?? null;
+  let value = await read();
+  if (!value && make) {
+    await db.from("app_secrets").upsert({ name, value: make() }, { onConflict: "name", ignoreDuplicates: true });
+    value = await read();
+  }
+  return value;
+}
+
+async function vapid() {
+  const raw = await secret("vapid", () => JSON.stringify(webpush.generateVAPIDKeys()));
+  const keys = JSON.parse(raw!) as { publicKey: string; privateKey: string };
+  webpush.setVapidDetails(SITE, keys.publicKey, keys.privateKey);
+  return keys;
+}
+
+type Sub = { id: number; user_id: string; endpoint: string; p256dh: string; auth: string };
+type Note = { title: string; body: string; url: string; tag: string };
+
+async function send(subs: Sub[], note: Note) {
+  let sent = 0, failed = 0;
+  for (const s of subs) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(note), { TTL: 3600 });
+      sent++;
+    } catch (e) {
+      failed++;
+      const code = (e as { statusCode?: number }).statusCode;
+      // Подписка отозвана или устарела — убираем, чтобы не слать впустую.
+      if (code === 404 || code === 410) await db.from("push_subscriptions").delete().eq("id", s.id);
+    }
+  }
+  return { sent, failed };
+}
+
+const litres = (ml: number) => (ml / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+const waterGoal = (kg: number | null) => Math.min(4000, Math.max(1500, Math.round(((kg ?? 70) * 30) / 250) * 250));
+
+async function runHourly() {
+  await vapid();
+  // Время Алматы: UTC+5 круглый год.
+  const now = new Date(Date.now() + 5 * 3600_000);
+  const hour = now.getUTCHours();
+  const day = now.toISOString().slice(0, 10);
+
+  const { data: subs } = await db.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth");
+  const byUser = new Map<string, Sub[]>();
+  for (const s of (subs ?? []) as Sub[]) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
+  const users = [...byUser.keys()];
+  if (!users.length) return { hour, users: 0, sent: 0, failed: 0 };
+
+  const [{ data: settings }, { data: profiles }, { data: water }, { data: weights }] = await Promise.all([
+    db.from("reminders").select("*").in("user_id", users),
+    db.from("profiles").select("id,weight_kg").in("id", users),
+    db.from("water_days").select("user_id,ml").eq("day", day).in("user_id", users),
+    db.from("weight_entries").select("user_id").eq("day", day).in("user_id", users),
+  ]);
+
+  let sent = 0, failed = 0;
+  for (const user of users) {
+    // Без сохранённых настроек действуют значения по умолчанию.
+    const s = (settings ?? []).find((r) => r.user_id === user) ?? { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8 };
+    const notes: Note[] = [];
+
+    if (s.water_enabled && hour >= s.water_from && hour <= s.water_to && (hour - s.water_from) % s.water_step === 0) {
+      const goal = waterGoal((profiles ?? []).find((p) => p.id === user)?.weight_kg ?? null);
+      const drunk = (water ?? []).find((w) => w.user_id === user)?.ml ?? 0;
+      if (drunk < goal) notes.push({ title: "Выпейте воды", body: `Сегодня ${litres(drunk)} из ${litres(goal)} л`, url: "/", tag: "water" });
+    }
+    if (s.weight_enabled && hour === s.weight_hour && !(weights ?? []).some((w) => w.user_id === user)) {
+      notes.push({ title: "Взвесьтесь", body: "Запишите вес — график покажет тренд", url: "/body", tag: "weight" });
+    }
+    for (const note of notes) {
+      const r = await send(byUser.get(user)!, note);
+      sent += r.sent; failed += r.failed;
+    }
+  }
+  return { hour, users: users.length, sent, failed };
+}
+
+Deno.serve(async (req: Request) => {
+  try {
+    if (req.method === "GET") return json({ publicKey: (await vapid()).publicKey });
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+
+    const cron = req.headers.get("x-cron-secret");
+    if (cron) {
+      if (cron !== (await secret("cron"))) return json({ error: "forbidden" }, 403);
+      return json(await runHourly());
+    }
+
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer /, "");
+    const { data } = await db.auth.getUser(token);
+    if (!data.user) return json({ error: "unauthorized" }, 401);
+    await vapid();
+    const { data: subs } = await db.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth").eq("user_id", data.user.id);
+    return json(await send((subs ?? []) as Sub[], { title: "Уведомления работают", body: "Так будут приходить напоминания о воде и взвешивании", url: "/profile", tag: "test" }));
+  } catch (e) {
+    console.error(e);
+    return json({ error: "internal" }, 500);
+  }
+});

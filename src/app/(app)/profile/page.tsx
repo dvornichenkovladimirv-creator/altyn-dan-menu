@@ -2,10 +2,29 @@ import { getProfile, toBody } from "@/lib/profile";
 import { signOut } from "@/app/login/actions";
 import { ProfileForm } from "./form";
 import { ThemeSwitch } from "./theme";
+import { Reminders, type ReminderSettings } from "./reminders";
+import { createClient } from "@/lib/supabase/server";
+
+const DEFAULTS: ReminderSettings = { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8 };
+
+// Открытый ключ подписи уведомлений выдаёт функция рассылки; он не секретный и меняется крайне редко.
+async function pushKey(): Promise<string | null> {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/reminders`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(8000) });
+    return res.ok ? ((await res.json()) as { publicKey?: string }).publicKey ?? null : null;
+  } catch {
+    return null;
+  }
+}
 
 export default async function ProfilePage() {
   const { email, profile } = await getProfile();
   const isNew = !toBody(profile);
+  const supabase = await createClient();
+  const [publicKey, { data: saved }] = await Promise.all([
+    isNew ? null : pushKey(),
+    supabase.from("reminders").select("water_enabled,water_from,water_to,water_step,weight_enabled,weight_hour").maybeSingle(),
+  ]);
 
   const initial: Record<string, string> = {};
   if (profile) {
@@ -25,6 +44,8 @@ export default async function ProfilePage() {
       </header>
 
       <ProfileForm initial={initial} isNew={isNew} />
+
+      {!isNew && <Reminders publicKey={publicKey} settings={(saved as ReminderSettings | null) ?? DEFAULTS} />}
 
       {!isNew && <ThemeSwitch />}
 

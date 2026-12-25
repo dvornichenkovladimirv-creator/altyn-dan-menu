@@ -138,7 +138,7 @@ body::before {
     radial-gradient(45% 26% at 0% 38%, rgb(255 122 26 / 0.07), transparent 70%),
     repeating-linear-gradient(118deg, transparent 0 46px, rgb(255 122 26 / 0.035) 46px 47px);
 }
-.neon-top { position: relative; }
+/* Позицию задаёт сам элемент (relative или fixed): правило здесь перебило бы закрепление нижнего меню. */
 .neon-top::before {
   content: "";
   position: absolute;
