@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generatePlan, pickReplacement, type PlanRecipe } from "./plan.ts";
+import { generatePlan, pickReplacement, styleBias, type PlanRecipe } from "./plan.ts";
 
 // Набор, похожий на реальную базу: 18 завтраков, 18 обедов, 18 ужинов, 14 перекусов.
 const make = (meal: PlanRecipe["meal"], n: number, base: number, step: number, protein: number, offset: number): PlanRecipe[] =>
@@ -63,4 +63,45 @@ test("замена: то же время приёма пищи, близкие �
   assert.notEqual(r.recipe.id, 200);
   assert.notEqual(r.recipe.id, 206);
   assert.ok(r.diff <= 10, `разница ${r.diff}`);
+});
+
+test("готовим на два дня: обед и ужин повторяются на следующий день, калории остаются в норме", () => {
+  const d = days(14);
+  const big = recipes.map((r) => ({ ...r, yields: r.meal === "lunch" || r.meal === "dinner" ? 4 : 1 }));
+  const items = generatePlan(big, d, { kcal: 2300, protein: 140 }, 9, { batch: true });
+  for (let i = 0; i < d.length; i += 2) {
+    for (const m of ["lunch", "dinner"]) {
+      const a = items.find((x) => x.day === d[i] && x.meal === m)!;
+      const b = items.find((x) => x.day === d[i + 1] && x.meal === m)!;
+      assert.equal(b.recipe_id, a.recipe_id, `${d[i + 1]} ${m}`);
+      assert.equal(b.leftover, true);
+      assert.equal(a.leftover, false);
+    }
+    const b1 = items.find((x) => x.day === d[i] && x.meal === "breakfast")!;
+    const b2 = items.find((x) => x.day === d[i + 1] && x.meal === "breakfast")!;
+    assert.notEqual(b1.recipe_id, b2.recipe_id, "завтраки не повторяются");
+  }
+  for (const day of d) assert.ok(Math.abs(totals(items, day) - 2300) / 2300 <= 0.1, `${day}: ${Math.round(totals(items, day))}`);
+  const distinct = (list: typeof items) => new Set(list.filter((x) => x.meal === "lunch" || x.meal === "dinner").map((x) => x.recipe_id)).size;
+  assert.ok(distinct(items) < distinct(generatePlan(big, d, { kcal: 2300, protein: 140 }, 9)), "разных блюд становится меньше");
+});
+
+test("блюдо на одну порцию на два дня не растягивается", () => {
+  const d = days(2);
+  const items = generatePlan(recipes, d, { kcal: 2300, protein: 140 }, 4, { batch: true });
+  assert.ok(items.every((x) => !x.leftover));
+});
+
+test("стиль питания сдвигает выбор блюд", () => {
+  const fish = { kcal: 400, protein: 35, carbs: 30, fish: true, legumes: false, oliveOil: false, redMeat: false };
+  const beef = { ...fish, fish: false, redMeat: true };
+  assert.ok(styleBias("mediterranean", fish) < styleBias("mediterranean", beef));
+  assert.equal(styleBias("balanced", beef), 0);
+  assert.ok(styleBias("high_protein", fish) < styleBias("high_protein", { ...fish, protein: 10 }));
+  assert.ok(styleBias("low_carb", { ...fish, carbs: 20 }) < styleBias("low_carb", { ...fish, carbs: 70 }));
+
+  // С штрафом у половины обедов рацион на неделю почти не берёт оштрафованные блюда.
+  const biased = recipes.map((r) => ({ ...r, bias: r.meal === "lunch" && r.id % 2 === 0 ? 0.15 : 0 }));
+  const picked = generatePlan(biased, days(7), { kcal: 2300, protein: 140 }, 2).filter((x) => x.meal === "lunch");
+  assert.ok(picked.filter((x) => x.recipe_id % 2 === 0).length <= 1, "оштрафованных обедов не больше одного");
 });
