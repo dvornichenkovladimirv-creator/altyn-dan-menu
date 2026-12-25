@@ -7,7 +7,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-md">
           <NavLink href="/" label="Сегодня" />
-          <NavLink href="/recipes" label="Блюда" />
+          <NavLink href="/recipes" label="Питание" also="/plan" />
           <NavLink href="/body" label="Тело" />
           <NavLink href="/workouts" label="Спорт" />
           <NavLink href="/profile" label="Профиль" />
