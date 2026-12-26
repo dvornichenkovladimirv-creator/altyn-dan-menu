@@ -7,6 +7,7 @@ const inter = Inter({ variable: "--font-app", subsets: ["latin", "cyrillic"] });
 // Акцентный шрифт для заголовков экранов и крупных цифр.
 const display = Unbounded({ variable: "--font-display", subsets: ["latin", "cyrillic"], weight: ["600", "700"] });
 import { Haptics } from "@/components/haptics";
+import { CharacterClip } from "@/components/character-clip";
 
 export const metadata: Metadata = {
   title: "Здоровье",
@@ -24,7 +25,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const theme = saved === "light" || saved === "system" ? saved : "dark";
   return (
     <html lang="ru" data-theme={theme} className={`${inter.variable} ${display.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}<Haptics /></body>
+      <body className="min-h-full font-sans">{children}<Haptics /><CharacterClip /></body>
     </html>
   );
 }

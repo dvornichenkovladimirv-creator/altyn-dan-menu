@@ -14,6 +14,7 @@ import { almaty, formatSleep, hhmm, isFreshBedtime, verdict as sleepVerdict } fr
 import { SleepForm } from "@/components/sleep-form";
 import { Celebrate } from "@/components/celebrate";
 import { Drink } from "@/components/drink";
+import { CLIPS } from "@/lib/character-clips";
 import { summarize } from "@/lib/week";
 import { trend } from "@/lib/weight";
 import { cancelBed, goToBed, wakeUp, addWater, toggleHabit } from "./today-actions";
@@ -149,7 +150,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <p className="text-sm">{face.text}</p>
         </div>
       </section>
-      {isToday && <Drink />}
+      {/* Пока нет ролика «пьёт воду», показываем прежнюю анимацию из трёх кадров. */}
+      {isToday && !CLIPS.has("water") && <Drink />}
       {isToday && <Celebrate id={`water:${day}`} active={water >= goal} label="Норма воды выпита!" />}
       {isToday && <Celebrate id={`kcal:${day}`} active={eaten >= final.kcal * 0.93 && eaten <= final.kcal * 1.07} label="Калории в норме!" />}
 
@@ -167,7 +169,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           ))}
         </ol>
         {isToday && (
-          <form action={addWater} data-drink className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
+          <form action={addWater} data-drink data-clip="water" className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
             <button name="ml" value="250" className="btn !bg-carbs !shadow-none">+ стакан</button>
             <button name="ml" value="500" className="btn !bg-surface !text-carbs border border-line">+ 0,5 л</button>
             <button name="ml" value="-250" aria-label="Убрать стакан" disabled={water === 0} className="rounded-xl border border-line bg-surface px-4 text-lg text-muted disabled:opacity-40">−</button>
@@ -231,12 +233,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <div className="mt-3 space-y-2">
               <p className="text-sm">Вы легли в <b>{inBed}</b>. Утром нажмите «Проснулся» — время посчитается само.</p>
               <div className="grid grid-cols-[1fr_auto] gap-2">
-                <form action={wakeUp}><button className="btn">Проснулся</button></form>
+                <form action={wakeUp} data-clip="sleep-up"><button className="btn">Проснулся</button></form>
                 <form action={cancelBed}><button className="h-full rounded-xl border border-line bg-surface px-4 text-sm font-medium text-muted">Отмена</button></form>
               </div>
             </div>
           ) : (
-            <form action={goToBed} className="mt-3">
+            <form action={goToBed} data-clip="sleep-down" className="mt-3">
               <button className={sleep ? "btn !bg-surface !text-accent border border-line !shadow-none" : "btn"}>Ложусь</button>
             </form>
           )}
