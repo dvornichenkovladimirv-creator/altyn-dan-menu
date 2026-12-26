@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isDay, today } from "@/lib/dates";
-import { duration, hhmm, isTime } from "@/lib/sleep";
+import { duration, fromPending, hhmm, isTime } from "@/lib/sleep";
 
 // Вода: прибавляет или убавляет объём за сегодня, не опускаясь ниже нуля.
 export async function addWater(formData: FormData) {
@@ -78,4 +78,36 @@ export async function deleteSleep(formData: FormData) {
   await supabase.from("sleep_entries").delete().eq("day", day);
   revalidatePath("/");
   revalidatePath("/sleep");
+}
+
+// «Ложусь»: запоминаем момент. Повторное нажатие обновляет время.
+export async function goToBed() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return;
+  await supabase.from("sleep_pending").upsert({ user_id: auth.user.id, started_at: new Date().toISOString() }, { onConflict: "user_id" });
+  revalidatePath("/");
+}
+
+// «Проснулся»: из отметки «Ложусь» и текущего времени получается запись сна за сегодняшнее утро.
+export async function wakeUp() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return;
+  const { data: pending } = await supabase.from("sleep_pending").select("started_at").maybeSingle();
+  if (!pending) return;
+  const night = fromPending(new Date(pending.started_at as string), new Date());
+  if (night) {
+    const { data: existing } = await supabase.from("sleep_entries").select("quality").eq("day", night.day).maybeSingle();
+    await supabase.from("sleep_entries").upsert({ user_id: auth.user.id, ...night, quality: existing?.quality ?? null, source: "manual" }, { onConflict: "user_id,day" });
+  }
+  await supabase.from("sleep_pending").delete().eq("user_id", auth.user.id);
+  revalidatePath("/");
+  revalidatePath("/sleep");
+}
+
+export async function cancelBed() {
+  const supabase = await createClient();
+  await supabase.from("sleep_pending").delete().neq("started_at", "1970-01-01");
+  revalidatePath("/");
 }

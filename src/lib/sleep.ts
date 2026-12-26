@@ -50,3 +50,20 @@ export function stats(nights: SleepNight[]): SleepStats | null {
     avgBed: `${String(Math.floor(avg / 60)).padStart(2, "0")}:${String(avg % 60).padStart(2, "0")}`,
   };
 }
+
+// Время по Алматы (UTC+5 круглый год) для момента: дата и «ЧЧ:ММ».
+export function almaty(at: Date): { day: string; time: string } {
+  const local = new Date(at.getTime() + 5 * 3600_000).toISOString();
+  return { day: local.slice(0, 10), time: local.slice(11, 16) };
+}
+
+// «Лёг в started, проснулся в now» → запись сна. null — слишком мало или слишком много, чтобы быть сном.
+export function fromPending(started: Date, now: Date): { day: string; bed_time: string; wake_time: string; minutes: number } | null {
+  const minutes = Math.round((now.getTime() - started.getTime()) / 60000);
+  if (minutes < 30 || minutes > 1200) return null;
+  const wake = almaty(now);
+  return { day: wake.day, bed_time: almaty(started).time, wake_time: wake.time, minutes };
+}
+
+// Отметка «Ложусь» старше 20 часов уже не про эту ночь.
+export const isFreshBedtime = (at: Date) => Date.now() - at.getTime() < 20 * 3600_000;

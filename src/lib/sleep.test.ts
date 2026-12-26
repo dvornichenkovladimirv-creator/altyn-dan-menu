@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { duration, formatSleep, isTime, stats, verdict } from "./sleep.ts";
+import { almaty, duration, formatSleep, fromPending, isTime, stats, verdict } from "./sleep.ts";
 
 test("длительность сна через полночь и в пределах суток", () => {
   assert.equal(duration("23:30", "07:00"), 450);
@@ -45,4 +45,13 @@ test("сводка: среднее, норма и регулярность от�
 
 test("картинки сна на месте", () => {
   for (const n of ["rested", "tired", "night"]) assert.ok(fs.existsSync(`public/sleep/${n}.webp`));
+});
+
+test("кнопки «Ложусь» и «Проснулся»: запись по двум моментам, время по Алматы", () => {
+  // 18:40 UTC = 23:40 Алматы; 01:55 UTC следующего дня = 06:55 Алматы
+  const night = fromPending(new Date("2026-12-26T18:40:00Z"), new Date("2026-12-27T01:55:00Z"))!;
+  assert.deepEqual(night, { day: "2026-12-27", bed_time: "23:40", wake_time: "06:55", minutes: 435 });
+  assert.equal(fromPending(new Date("2026-12-26T18:40:00Z"), new Date("2026-12-26T18:50:00Z")), null);
+  assert.equal(fromPending(new Date("2026-12-25T10:00:00Z"), new Date("2026-12-27T01:55:00Z")), null);
+  assert.deepEqual(almaty(new Date("2026-12-26T19:30:00Z")), { day: "2026-12-27", time: "00:30" });
 });
