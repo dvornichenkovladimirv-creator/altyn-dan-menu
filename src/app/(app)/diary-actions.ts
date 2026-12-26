@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isDay, shiftDay, today } from "@/lib/dates";
 import { isMeal } from "@/lib/meals";
 import { isBarcode } from "@/lib/off";
+import { rescale, step, type DiaryEntry } from "@/lib/diary";
 
 export type FormState = { error?: string; values?: Record<string, string> };
 
@@ -107,5 +108,29 @@ export async function repeatYesterday(formData: FormData) {
     .select("food_id,recipe_id,title,grams,servings,kcal,protein,fat,carbs").eq("day", shiftDay(day, -1)).eq("meal", meal).order("id");
   if (!rows?.length) return;
   await supabase.from("diary_entries").insert(rows.map((r) => ({ ...r, day, meal })));
+  revalidatePath("/");
+}
+
+const ENTRY_FIELDS = "id,grams,servings,base_amount,kcal,protein,fat,carbs";
+
+// «−» и «+» у записи: на одну порцию меньше или больше.
+export async function stepEntry(formData: FormData) {
+  const supabase = await createClient();
+  const id = Number(formData.get("id"));
+  const { data } = await supabase.from("diary_entries").select(ENTRY_FIELDS).eq("id", id).maybeSingle();
+  if (!data) return;
+  const patch = step(data as DiaryEntry, formData.get("dir") === "-1" ? -1 : 1);
+  if (patch) await supabase.from("diary_entries").update(patch).eq("id", id);
+  revalidatePath("/");
+}
+
+// Точное количество: граммы для продукта, порции для блюда.
+export async function setEntryAmount(formData: FormData) {
+  const supabase = await createClient();
+  const id = Number(formData.get("id"));
+  const { data } = await supabase.from("diary_entries").select(ENTRY_FIELDS).eq("id", id).maybeSingle();
+  if (!data) return;
+  const patch = rescale(data as DiaryEntry, num(formData.get("amount")));
+  if (patch) await supabase.from("diary_entries").update(patch).eq("id", id);
   revalidatePath("/");
 }

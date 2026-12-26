@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDay, isDay, shiftDay, today } from "@/lib/dates";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 import { daysWord, streak, waterGoal, type HabitKind } from "@/lib/habits";
-import { deleteEntry, repeatYesterday } from "./diary-actions";
+import { deleteEntry, repeatYesterday, setEntryAmount, stepEntry } from "./diary-actions";
+import { amountOf, baseOf, portionsOf } from "@/lib/diary";
 import { Art } from "@/components/hero";
 import { mood } from "@/lib/mood";
 import { Celebrate } from "@/components/celebrate";
@@ -15,7 +16,7 @@ import { trend } from "@/lib/weight";
 import { addWater, toggleHabit } from "./today-actions";
 
 type Entry = {
-  id: number; meal: Meal; title: string; grams: number | null; servings: number | null;
+  id: number; meal: Meal; title: string; grams: number | null; servings: number | null; base_amount: number | null;
   kcal: number; protein: number; fat: number; carbs: number;
 };
 type Habit = { id: number; title: string; kind: HabitKind; start_day: string; habit_marks: { day: string }[] };
@@ -42,7 +43,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   const weekStart = shiftDay(now, -6);
   const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights] = await Promise.all([
-    supabase.from("diary_entries").select("id,meal,title,grams,servings,kcal,protein,fat,carbs").eq("day", day).order("id"),
+    supabase.from("diary_entries").select("id,meal,title,grams,servings,base_amount,kcal,protein,fat,carbs").eq("day", day).order("id"),
     supabase.from("water_days").select("ml").eq("day", day).maybeSingle(),
     isToday ? supabase.from("habits").select("id,title,kind,start_day,habit_marks(day)").eq("archived", false).order("id") : Promise.resolve({ data: [] }),
     supabase.from("diary_entries").select("meal,title").eq("day", shiftDay(day, -1)).order("id"),
@@ -234,18 +235,36 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             {list.length > 0 && (
               <ul className="mt-2 divide-y divide-line">
                 {list.map((e) => (
-                  <li key={e.id} className="flex items-center gap-3 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{e.title}</p>
-                      <p className="text-sm text-muted">
-                        {e.grams != null ? `${fmt(Number(e.grams))} г` : `${fmt(Number(e.servings), 2)} порц.`} · Б {fmt(Number(e.protein))} · Ж {fmt(Number(e.fat))} · У {fmt(Number(e.carbs))}
-                      </p>
+                  <li key={e.id} className="py-2.5">
+                    <div className="flex items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{e.title}</p>
+                        <p className="text-sm text-muted">
+                          {e.grams != null ? `${fmt(Number(e.grams))} г` : `${fmt(Number(e.servings), 2)} порц.`}
+                          {e.grams != null && portionsOf(e) !== 1 ? ` (×${fmt(portionsOf(e), 2)})` : ""} · Б {fmt(Number(e.protein))} · Ж {fmt(Number(e.fat))} · У {fmt(Number(e.carbs))}
+                        </p>
+                      </div>
+                      <p className="font-semibold tabular-nums">{fmt(Number(e.kcal))}</p>
                     </div>
-                    <p className="font-semibold tabular-nums">{fmt(Number(e.kcal))}</p>
-                    <form action={deleteEntry}>
-                      <input type="hidden" name="id" value={e.id} />
-                      <button aria-label={`Удалить: ${e.title}`} className="grid size-9 place-items-center rounded-full text-xl text-muted">×</button>
-                    </form>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <form action={stepEntry} className="flex items-center overflow-hidden rounded-full border border-line">
+                        <input type="hidden" name="id" value={e.id} />
+                        <button name="dir" value="-1" disabled={amountOf(e) <= baseOf(e) * 1.25} aria-label={`Убавить порцию: ${e.title}`} className="grid h-9 w-10 place-items-center text-lg text-muted disabled:opacity-30">−</button>
+                        <span className="min-w-8 text-center text-sm font-semibold tabular-nums" aria-label="Порций">{fmt(portionsOf(e), 2)}</span>
+                        <button name="dir" value="1" aria-label={`Добавить порцию: ${e.title}`} className="grid h-9 w-10 place-items-center text-lg text-accent">+</button>
+                      </form>
+                      <form action={setEntryAmount} className="flex items-center gap-1.5">
+                        <input type="hidden" name="id" value={e.id} />
+                        <input key={`${e.id}:${amountOf(e)}`} name="amount" inputMode="decimal" defaultValue={amountOf(e)} aria-label={e.grams != null ? `Граммы: ${e.title}` : `Порции: ${e.title}`}
+                          className="h-9 w-16 rounded-full border border-line bg-surface px-2 text-center text-sm outline-none focus:border-accent" />
+                        <span className="text-sm text-muted">{e.grams != null ? "г" : "порц."}</span>
+                        <button className="h-9 rounded-full border border-line px-3 text-sm font-medium text-accent">ОК</button>
+                      </form>
+                      <form action={deleteEntry} className="ml-auto">
+                        <input type="hidden" name="id" value={e.id} />
+                        <button aria-label={`Удалить: ${e.title}`} className="grid size-9 place-items-center rounded-full text-xl text-muted">×</button>
+                      </form>
+                    </div>
                   </li>
                 ))}
               </ul>
