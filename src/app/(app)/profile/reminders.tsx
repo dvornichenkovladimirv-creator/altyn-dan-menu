@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { removeSubscription, saveReminders, saveSubscription, sendTestPush } from "./actions";
 
-export type ReminderSettings = { water_enabled: boolean; water_from: number; water_to: number; water_step: number; weight_enabled: boolean; weight_hour: number };
+export type ReminderSettings = { water_enabled: boolean; water_from: number; water_to: number; water_step: number; weight_enabled: boolean; weight_hour: number; sleep_enabled: boolean; sleep_hour: number };
 
 const keyBytes = (base64url: string) => {
   const raw = atob(base64url.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(base64url.length / 4) * 4, "="));
@@ -76,7 +76,7 @@ export function Reminders({ publicKey, settings }: { publicKey: string | null; s
     <section className="card space-y-3">
       <div>
         <h2 className="font-semibold">Напоминания</h2>
-        <p className="text-sm text-muted">Приходят на телефон как обычные уведомления, даже когда приложение закрыто. Время — по Алматы.</p>
+        <p className="text-sm text-muted">Вода, взвешивание и сон. Приходят на телефон как обычные уведомления, даже когда приложение закрыто. Время — по Алматы.</p>
       </div>
 
       {!supported ? (
@@ -121,6 +121,15 @@ export function Reminders({ publicKey, settings }: { publicKey: string | null; s
           <select name="weight_hour" defaultValue={settings.weight_hour} className={select}>{HOURS.map((h) => <option key={h} value={h}>{hh(h)}</option>)}</select>
         </label>
         <p className="text-xs text-muted">Если вес за сегодня уже записан, напоминание не придёт.</p>
+
+        <label className="flex items-center justify-between gap-3">
+          <span className="font-medium">Пора спать</span>
+          <input type="checkbox" name="sleep_enabled" defaultChecked={settings.sleep_enabled} className="size-5 accent-(--accent)" />
+        </label>
+        <label className="block text-xs text-muted">в
+          <select name="sleep_hour" defaultValue={settings.sleep_hour} className={select}>{HOURS.map((h) => <option key={h} value={h}>{hh(h)}</option>)}</select>
+        </label>
+        <p className="text-xs text-muted">Напомнит отложить телефон и готовиться ко сну. Утром, если сон не записан, напомнит записать — вместе с взвешиванием.</p>
 
         <button className="btn !bg-surface !text-accent border border-line !shadow-none">Сохранить расписание</button>
       </form>

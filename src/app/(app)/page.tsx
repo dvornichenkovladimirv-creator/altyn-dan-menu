@@ -9,6 +9,8 @@ import { deleteEntry, repeatYesterday, setEntryAmount, stepEntry } from "./diary
 import { amountOf, baseOf, portionsOf } from "@/lib/diary";
 import { Art } from "@/components/hero";
 import { mood } from "@/lib/mood";
+import { formatSleep, hhmm, verdict as sleepVerdict } from "@/lib/sleep";
+import { SleepForm } from "@/components/sleep-form";
 import { Celebrate } from "@/components/celebrate";
 import { Drink } from "@/components/drink";
 import { summarize } from "@/lib/week";
@@ -42,7 +44,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const supabase = await createClient();
   const weekStart = shiftDay(now, -6);
-  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights] = await Promise.all([
+  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes] = await Promise.all([
     supabase.from("diary_entries").select("id,meal,title,grams,servings,base_amount,kcal,protein,fat,carbs").eq("day", day).order("id"),
     supabase.from("water_days").select("ml").eq("day", day).maybeSingle(),
     isToday ? supabase.from("habits").select("id,title,kind,start_day,habit_marks(day)").eq("archived", false).order("id") : Promise.resolve({ data: [] }),
@@ -51,7 +53,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     isToday ? supabase.from("water_days").select("day,ml").gte("day", weekStart).lte("day", now) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("workouts").select("id", { count: "exact", head: true }).gte("day", weekStart).lte("day", now) : Promise.resolve({ count: 0 }),
     isToday ? supabase.from("weight_entries").select("day,kg").gte("day", shiftDay(now, -45)).order("day") : Promise.resolve({ data: [] }),
+    isToday ? supabase.from("sleep_entries").select("day,bed_time,wake_time,minutes,quality").lte("day", now).order("day", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
   ]);
+  const lastSleep = ((sleepRes.data ?? []) as { day: string; bed_time: string; wake_time: string; minutes: number; quality: number | null }[])[0];
+  const sleep = lastSleep?.day === now ? lastSleep : null;
+  const sleepNote = sleep ? sleepVerdict(sleep.minutes, sleep.quality) : null;
   const yesterday = (prevRes.data ?? []) as { meal: Meal; title: string }[];
 
   // Сводка за 7 дней: калории по дням, вода, тренировки и изменение сглаженного веса.
@@ -193,6 +199,33 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                 );
               })}
             </ul>
+          )}
+        </section>
+      )}
+
+      {isToday && (
+        <section className="card">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/sleep/${sleepNote ? sleepNote.image : "night"}.webp`} alt="" width={56} height={56} className="art size-14 shrink-0 rounded-xl object-cover" />
+            <div className="min-w-0 flex-1">
+              <h2 className="font-semibold">Сон</h2>
+              {sleep ? (
+                <p className="text-sm text-muted"><b className="text-foreground">{formatSleep(sleep.minutes)}</b> · {hhmm(sleep.bed_time)} → {hhmm(sleep.wake_time)}</p>
+              ) : <p className="text-sm text-muted">Как спалось этой ночью?</p>}
+            </div>
+            <Link href="/sleep" className="shrink-0 py-1 text-sm font-semibold text-accent">История</Link>
+          </div>
+          {sleepNote ? (
+            <>
+              <p className="mt-2 text-sm">{sleepNote.text}</p>
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm font-semibold text-accent">Изменить</summary>
+                <div className="mt-3"><SleepForm day={now} bed={hhmm(sleep!.bed_time)} wake={hhmm(sleep!.wake_time)} quality={sleep!.quality} submit="Сохранить изменения" /></div>
+              </details>
+            </>
+          ) : (
+            <div className="mt-3"><SleepForm day={now} bed={hhmm(lastSleep?.bed_time ?? "23:00")} wake={hhmm(lastSleep?.wake_time ?? "07:00")} /></div>
           )}
         </section>
       )}

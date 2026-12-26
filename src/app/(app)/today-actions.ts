@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { today } from "@/lib/dates";
+import { isDay, today } from "@/lib/dates";
+import { duration, hhmm, isTime } from "@/lib/sleep";
 
 // Вода: прибавляет или убавляет объём за сегодня, не опускаясь ниже нуля.
 export async function addWater(formData: FormData) {
@@ -48,4 +49,33 @@ export async function archiveHabit(formData: FormData) {
   const supabase = await createClient();
   await supabase.from("habits").update({ archived: true }).eq("id", Number(formData.get("id")) || 0);
   revalidatePath("/"); revalidatePath("/habits");
+}
+
+// Сон за прошедшую ночь: запись на сегодняшнее утро. Повторное сохранение заменяет запись.
+export async function saveSleep(formData: FormData) {
+  const bed = formData.get("bed_time"), wake = formData.get("wake_time");
+  if (!isTime(bed) || !isTime(wake)) return;
+  const minutes = duration(bed, wake);
+  if (minutes < 30 || minutes > 1200) return;
+  const q = Number(formData.get("quality"));
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return;
+  const dayInput = formData.get("day");
+  const day = isDay(dayInput) && dayInput <= today() ? dayInput : today();
+  await supabase.from("sleep_entries").upsert(
+    { user_id: auth.user.id, day, bed_time: hhmm(bed), wake_time: hhmm(wake), minutes, quality: q >= 1 && q <= 5 ? q : null },
+    { onConflict: "user_id,day" },
+  );
+  revalidatePath("/");
+  revalidatePath("/sleep");
+}
+
+export async function deleteSleep(formData: FormData) {
+  const day = formData.get("day");
+  if (!isDay(day)) return;
+  const supabase = await createClient();
+  await supabase.from("sleep_entries").delete().eq("day", day);
+  revalidatePath("/");
+  revalidatePath("/sleep");
 }
