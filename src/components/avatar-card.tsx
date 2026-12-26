@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { shiftDay, today } from "@/lib/dates";
 import { avatar, TRAINED } from "@/lib/avatar";
+import { LevelUp } from "./level-up";
 
 // Карточка с персонажем: телосложение по последним замерам (или весу и росту) и тренировкам за 4 недели.
 // focus="sport" — на экране тренировок показываем счётчик тренировок вместо подсказки про жир.
@@ -27,6 +28,7 @@ export async function AvatarCard({ focus = "body" }: { focus?: "body" | "sport" 
 
   return (
     <section className="card flex items-center gap-4 overflow-hidden">
+      <LevelUp fat={hero.fat} muscle={hero.muscle} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={hero.image} alt="Персонаж с вашим текущим телосложением" width={128} height={192} className="avatar h-48 w-32 shrink-0 rounded-2xl object-cover" />
       <div className="min-w-0 space-y-2">

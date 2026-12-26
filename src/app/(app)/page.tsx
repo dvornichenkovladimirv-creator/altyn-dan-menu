@@ -9,6 +9,7 @@ import { deleteEntry, repeatYesterday, setEntryAmount, stepEntry } from "./diary
 import { amountOf, baseOf, portionsOf } from "@/lib/diary";
 import { Art } from "@/components/hero";
 import { mood } from "@/lib/mood";
+import { STEP_GOAL, stepsByDay, stepsNote } from "@/lib/steps";
 import { almaty, formatSleep, hhmm, isFreshBedtime, verdict as sleepVerdict } from "@/lib/sleep";
 import { SleepForm } from "@/components/sleep-form";
 import { Celebrate } from "@/components/celebrate";
@@ -44,7 +45,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const supabase = await createClient();
   const weekStart = shiftDay(now, -6);
-  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes] = await Promise.all([
+  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes, stepsRes] = await Promise.all([
     supabase.from("diary_entries").select("id,meal,title,grams,servings,base_amount,kcal,protein,fat,carbs").eq("day", day).order("id"),
     supabase.from("water_days").select("ml").eq("day", day).maybeSingle(),
     isToday ? supabase.from("habits").select("id,title,kind,start_day,habit_marks(day)").eq("archived", false).order("id") : Promise.resolve({ data: [] }),
@@ -55,7 +56,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     isToday ? supabase.from("weight_entries").select("day,kg").gte("day", shiftDay(now, -45)).order("day") : Promise.resolve({ data: [] }),
     isToday ? supabase.from("sleep_entries").select("day,bed_time,wake_time,minutes,quality").lte("day", now).order("day", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("sleep_pending").select("started_at").maybeSingle() : Promise.resolve({ data: null }),
+    isToday ? supabase.from("step_records").select("day,steps").gte("day", weekStart).lte("day", now) : Promise.resolve({ data: [] }),
   ]);
+  // Шаги приходят с часов; карточка появляется, когда есть хоть одна запись за неделю.
+  const stepDays = stepsByDay((stepsRes.data ?? []) as { day: string; steps: number }[], Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i)));
+  const stepsToday = stepDays[stepDays.length - 1]?.steps ?? 0;
+  const hasSteps = stepDays.some((d) => d.steps > 0);
+  const stepTop = Math.max(STEP_GOAL * 1.25, ...stepDays.map((d) => d.steps));
   const pendingAt = pendingRes.data?.started_at ? new Date(pendingRes.data.started_at as string) : null;
   const inBed = pendingAt && isFreshBedtime(pendingAt) ? almaty(pendingAt).time : null;
   const lastSleep = ((sleepRes.data ?? []) as { day: string; bed_time: string; wake_time: string; minutes: number; quality: number | null }[])[0];
@@ -242,6 +249,31 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           </details>
         </section>
       )}
+
+      {hasSteps && (
+        <section className="card">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-semibold">Шаги</h2>
+            <p className="text-sm text-muted">с часов</p>
+          </div>
+          <p className="mt-1"><b className="display text-2xl">{fmt(stepsToday)}</b> <span className="text-sm text-muted">из {fmt(STEP_GOAL)} сегодня</span></p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
+            <div className="bar h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (stepsToday / STEP_GOAL) * 100)}%` }} />
+          </div>
+          <p className="mt-2 text-sm">{stepsNote(stepsToday)}</p>
+          <ol className="relative mt-3 flex h-14 items-end gap-1.5" aria-label="Шаги по дням за 7 дней">
+            <span aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted/60" style={{ bottom: `${(STEP_GOAL / stepTop) * 100}%` }} />
+            {stepDays.map((d) => (
+              <li key={d.day} className="flex h-full flex-1 flex-col justify-end" title={`${formatDay(d.day)}: ${fmt(d.steps)}`}>
+                {d.steps > 0 && <span className="bar block rounded-t-md bg-accent" style={{ height: `${Math.max(4, (d.steps / stepTop) * 100)}%`, transformOrigin: "bottom" }} />}
+                <span className="sr-only">{formatDay(d.day)}: {fmt(d.steps)} шагов</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-1 text-[11px] text-muted">Пунктир — ориентир {fmt(STEP_GOAL)} шагов. Это общее правило, а не медицинская норма.</p>
+        </section>
+      )}
+      {isToday && hasSteps && <Celebrate id={`steps:${day}`} active={stepsToday >= STEP_GOAL} label="Шаги на сегодня пройдены!" />}
 
       {week && (
         <section className="card">
