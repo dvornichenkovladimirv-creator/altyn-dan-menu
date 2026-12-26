@@ -31,6 +31,7 @@ export function Recognizer({ day, meal: initialMeal }: { day: string; meal: Meal
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
   const [meal, setMeal] = useState<Meal>(initialMeal);
+  const [fix, setFix] = useState("");
   const [recognizing, startRecognize] = useTransition();
   const [saving, startSave] = useTransition();
 
@@ -52,6 +53,25 @@ export function Recognizer({ day, meal: initialMeal }: { day: string; meal: Meal
         setNote(result.note);
       } else {
         setMessage(MESSAGES[result.status]);
+      }
+    });
+  }
+
+  // Поправка словами: отправляем фото, текущий список и текст, получаем список заново.
+  function correct() {
+    if (!rows || !preview || fix.trim().length < 2) return;
+    setMessage("");
+    startRecognize(async () => {
+      const result = await recognizePhoto(preview, {
+        text: fix,
+        previous: rows.filter((r) => grams(r) > 0).map((r) => ({ name: r.name, grams: grams(r), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs })),
+      });
+      if (result.status === "ok") {
+        setRows(result.items.map((i, key) => ({ ...i, key, gramsText: String(i.grams) })));
+        setNote(result.note);
+        setFix("");
+      } else {
+        setMessage(result.status === "not_food" || result.status === "failed" ? "Не получилось применить поправку. Сформулируйте иначе или поправьте вес вручную." : MESSAGES[result.status]);
       }
     });
   }
@@ -96,7 +116,7 @@ export function Recognizer({ day, meal: initialMeal }: { day: string; meal: Meal
         <>
           <section className="card">
             <h2 className="font-semibold">Что на фото</h2>
-            <p className="text-sm text-muted">Это оценка. Поправьте вес, уберите лишнее.</p>
+            <p className="text-sm text-muted">Это оценка. Поправьте вес, уберите лишнее или опишите ошибку словами ниже.</p>
             <ul className="mt-2 divide-y divide-line">
               {rows.map((r) => (
                 <li key={r.key} className="flex items-center gap-2 py-2.5">
@@ -114,6 +134,19 @@ export function Recognizer({ day, meal: initialMeal }: { day: string; meal: Meal
               ))}
             </ul>
             {note && <p className="mt-2 rounded-xl bg-accent-soft p-3 text-sm">{note}</p>}
+            <div className="mt-3 border-t border-line pt-3">
+              <label className="label" htmlFor="fix">Что-то не так? Напишите своими словами</label>
+              <div className="flex gap-2">
+                <input id="fix" value={fix} onChange={(e) => setFix(e.target.value)} maxLength={300} disabled={recognizing}
+                  placeholder="Не сметана, а майонез" className="field !py-2.5"
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); correct(); } }} />
+                <button type="button" onClick={correct} disabled={recognizing || fix.trim().length < 2}
+                  className="shrink-0 rounded-xl border border-line bg-surface px-4 font-semibold text-accent disabled:opacity-50">
+                  {recognizing ? "…" : "Исправить"}
+                </button>
+              </div>
+              <p className="mt-1.5 text-xs text-muted">Можно заменить, добавить или убрать: «добавь два куска хлеба», «без мяса», «это не рис, а булгур».</p>
+            </div>
           </section>
 
           <dl className="card grid grid-cols-4 gap-2 text-center" aria-live="polite">

@@ -10,14 +10,25 @@ import { isMeal } from "@/lib/meals";
 
 const MAX_BASE64 = 1_400_000; // ~1 МБ картинки; клиент сжимает фото до отправки
 
-export async function recognizePhoto(dataUrl: string): Promise<PhotoResult> {
+const Previous = z.array(z.object({
+  name: z.string().trim().min(2).max(120), grams: z.number().gt(0).max(5000), kcal: z.number().min(0).max(950),
+  protein: z.number().min(0).max(100), fat: z.number().min(0).max(100), carbs: z.number().min(0).max(100),
+})).min(1).max(12);
+
+// correction — поправка словами к уже распознанному списку («не сметана, а майонез»).
+export async function recognizePhoto(dataUrl: string, correction?: { text: string; previous: unknown }): Promise<PhotoResult> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { status: "failed" };
 
   const m = /^data:([a-z/]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m || !isMedia(m[1]) || m[2].length > MAX_BASE64) return { status: "failed" };
-  return recognizeFood(m[2], m[1]);
+  if (!correction) return recognizeFood(m[2], m[1]);
+
+  const text = String(correction.text ?? "").trim().slice(0, 300);
+  const previous = Previous.safeParse(correction.previous);
+  if (text.length < 2 || !previous.success) return { status: "failed" };
+  return recognizeFood(m[2], m[1], { text, previous: previous.data });
 }
 
 const Saved = z.array(z.object({
