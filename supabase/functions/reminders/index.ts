@@ -1,4 +1,4 @@
-// Рассылка напоминаний (вода, взвешивание) через Web Push. Работает в Supabase Edge Functions (Deno).
+// Рассылка напоминаний (вода, взвешивание, сон) через Web Push. Работает в Supabase Edge Functions (Deno).
 // GET  — открытый ключ для подписки браузера.
 // POST с заголовком x-cron-secret — плановый запуск раз в час (pg_cron).
 // POST с Authorization пользователя — тестовое уведомление ему самому.
@@ -62,17 +62,18 @@ async function runHourly() {
   const users = [...byUser.keys()];
   if (!users.length) return { hour, users: 0, sent: 0, failed: 0 };
 
-  const [{ data: settings }, { data: profiles }, { data: water }, { data: weights }] = await Promise.all([
+  const [{ data: settings }, { data: profiles }, { data: water }, { data: weights }, { data: slept }] = await Promise.all([
     db.from("reminders").select("*").in("user_id", users),
     db.from("profiles").select("id,weight_kg").in("id", users),
     db.from("water_days").select("user_id,ml").eq("day", day).in("user_id", users),
     db.from("weight_entries").select("user_id").eq("day", day).in("user_id", users),
+    db.from("sleep_entries").select("user_id").eq("day", day).in("user_id", users),
   ]);
 
   let sent = 0, failed = 0;
   for (const user of users) {
     // Без сохранённых настроек действуют значения по умолчанию.
-    const s = (settings ?? []).find((r) => r.user_id === user) ?? { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8 };
+    const s = (settings ?? []).find((r) => r.user_id === user) ?? { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8, sleep_enabled: true, sleep_hour: 22 };
     const notes: Note[] = [];
 
     if (s.water_enabled && hour >= s.water_from && hour <= s.water_to && (hour - s.water_from) % s.water_step === 0) {
@@ -82,6 +83,13 @@ async function runHourly() {
     }
     if (s.weight_enabled && hour === s.weight_hour && !(weights ?? []).some((w) => w.user_id === user)) {
       notes.push({ title: "Взвесьтесь", body: "Запишите вес — график покажет тренд", url: "/body", tag: "weight" });
+    }
+    if (s.sleep_enabled && hour === s.sleep_hour) {
+      notes.push({ title: "Пора готовиться ко сну", body: "Отложите телефон — завтра запишете, как спалось", url: "/sleep", tag: "sleep" });
+    }
+    // Утром, в час взвешивания, напоминаем записать прошедшую ночь.
+    if (s.sleep_enabled && hour === s.weight_hour && !(slept ?? []).some((w) => w.user_id === user)) {
+      notes.push({ title: "Как спалось?", body: "Запишите сон этой ночью — два касания", url: "/", tag: "sleep-log" });
     }
     for (const note of notes) {
       const r = await send(byUser.get(user)!, note);

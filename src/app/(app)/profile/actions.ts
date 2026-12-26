@@ -100,6 +100,8 @@ export async function saveReminders(formData: FormData) {
     water_step: [1, 2, 3].includes(step) ? step : 2,
     weight_enabled: formData.get("weight_enabled") === "on",
     weight_hour: hour("weight_hour", 8),
+    sleep_enabled: formData.get("sleep_enabled") === "on",
+    sleep_hour: hour("sleep_hour", 22),
     updated_at: new Date().toISOString(),
   });
   revalidatePath("/profile");
