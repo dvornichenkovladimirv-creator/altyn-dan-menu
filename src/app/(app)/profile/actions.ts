@@ -119,3 +119,21 @@ export async function sendTestPush(): Promise<{ sent: number; failed: number } |
     return null;
   }
 }
+
+// Личный ключ для приёма данных с часов. Повторное создание заменяет старый ключ.
+export async function createImportKey() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return;
+  const key = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, "");
+  await supabase.from("import_keys").upsert({ user_id: auth.user.id, key, created_at: new Date().toISOString(), last_used_at: null, last_result: null }, { onConflict: "user_id" });
+  revalidatePath("/profile");
+}
+
+export async function revokeImportKey() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return;
+  await supabase.from("import_keys").delete().eq("user_id", auth.user.id);
+  revalidatePath("/profile");
+}
