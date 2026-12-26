@@ -42,3 +42,23 @@ test("для каждого упражнения из списка видео е
     assert.ok(fs.statSync(`public/exercises/${name}.mp4`).size <= 450 * 1024, `${name}.mp4 тяжелее 450 КБ`);
   }
 });
+
+test("у каждого ролика персонажа из списка есть файл не тяжелее 500 КБ", async () => {
+  const fs = await import("node:fs");
+  const { CLIPS } = await import("./character-clips.ts");
+  for (const name of CLIPS) {
+    assert.ok(["water", "sleep-down", "sleep-up", "weigh"].includes(name), name);
+    assert.ok(fs.existsSync(`public/clips/${name}.mp4`), `${name}.mp4`);
+    assert.ok(fs.statSync(`public/clips/${name}.mp4`).size <= 500 * 1024, `${name}.mp4 тяжелее 500 КБ`);
+  }
+});
+
+test("серия ежедневной тренировки", async () => {
+  const { dailyStreak, DAILY_SLUG, PROGRAMS } = await import("./programs.ts");
+  const { shiftDay } = await import("./dates.ts");
+  assert.ok(PROGRAMS.some((p) => p.slug === DAILY_SLUG));
+  assert.equal(dailyStreak(["2026-12-24", "2026-12-25", "2026-12-26"], "2026-12-26", shiftDay), 3);
+  assert.equal(dailyStreak(["2026-12-24", "2026-12-25"], "2026-12-26", shiftDay), 2); // сегодня ещё не сделана
+  assert.equal(dailyStreak(["2026-12-22", "2026-12-24"], "2026-12-26", shiftDay), 0);
+  assert.equal(dailyStreak([], "2026-12-26", shiftDay), 0);
+});

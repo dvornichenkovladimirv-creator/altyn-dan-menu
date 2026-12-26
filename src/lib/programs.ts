@@ -58,3 +58,15 @@ export const PROGRAMS: Program[] = [
 ];
 
 export const findProgram = (slug: string) => PROGRAMS.find((p) => p.slug === slug) ?? null;
+
+// Программа, которую владелец делает каждый день: на экране тренировок она вынесена в отдельный блок.
+export const DAILY_SLUG = "circuit-playground";
+
+// Сколько дней подряд сделана тренировка с таким названием; сегодняшний пропуск серию ещё не рвёт.
+export function dailyStreak(days: string[], today: string, shift: (day: string, by: number) => string): number {
+  const done = new Set(days);
+  let cursor = done.has(today) ? today : shift(today, -1);
+  let n = 0;
+  while (done.has(cursor)) { n++; cursor = shift(cursor, -1); }
+  return n;
+}

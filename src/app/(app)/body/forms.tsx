@@ -7,7 +7,7 @@ import { MEASURES } from "./measures";
 export function WeightForm({ day, lastKg }: { day: string; lastKg: string }) {
   const [state, action, pending] = useActionState<BodyState, FormData>(saveWeight, {});
   return (
-    <form action={action} className="mt-3 space-y-2">
+    <form action={action} data-clip="weigh" className="mt-3 space-y-2">
       <div className="grid grid-cols-2 items-end gap-2">
         <div>
           <label className="label" htmlFor="w-kg">Вес, кг</label>

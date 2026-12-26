@@ -2,8 +2,9 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatDay, shiftDay, today } from "@/lib/dates";
 import { volume, type SetRow } from "@/lib/training";
-import { createWorkout, repeatWorkout } from "./actions";
-import { PROGRAMS } from "@/lib/programs";
+import { createWorkout, repeatWorkout, startProgramDay } from "./actions";
+import { DAILY_SLUG, PROGRAMS, dailyStreak } from "@/lib/programs";
+import { daysWord } from "@/lib/habits";
 import { Hero } from "@/components/hero";
 import { AvatarCard } from "@/components/avatar-card";
 
@@ -19,10 +20,43 @@ export default async function WorkoutsPage() {
   const weekAgo = shiftDay(now, -6), monthAgo = shiftDay(now, -29);
   const week = rows.filter((r) => r.day >= weekAgo).length, month = rows.filter((r) => r.day >= monthAgo).length;
 
+  // Ежедневная тренировка: отдельный блок с серией и кнопкой запуска в одно касание.
+  const daily = PROGRAMS.find((p) => p.slug === DAILY_SLUG);
+  const dailyDay = daily?.days[0];
+  const dailyRows = dailyDay ? rows.filter((r) => r.title === dailyDay.title) : [];
+  const doneToday = dailyRows.find((r) => r.day === now);
+  const streak = dailyStreak(dailyRows.map((r) => r.day), now, shiftDay);
+
   return (
     <div className="space-y-4">
       <Hero art="sport" title="Тренировки" subtitle="Журнал подходов и прогресс" />
       <AvatarCard focus="sport" />
+
+      {daily && dailyDay && (
+        <section className="card daily">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-semibold text-accent">Моя ежедневная</h2>
+            <p className="text-sm font-semibold">{streak > 0 ? `${streak} ${daysWord(streak)} подряд` : "серия не начата"}</p>
+          </div>
+          <p className="display mt-1 text-lg">{daily.title}</p>
+          <ol className="mt-2 space-y-1 text-sm">
+            {dailyDay.items.map((i, n) => (
+              <li key={i.exercise} className="flex items-baseline justify-between gap-3">
+                <span><span className="text-muted">{n + 1}.</span> {i.exercise}</span>
+                <span className="shrink-0 text-muted">{i.plan}</span>
+              </li>
+            ))}
+          </ol>
+          {doneToday ? (
+            <Link href={`/workouts/${doneToday.id}`} className="btn mt-3 !bg-surface !text-accent border border-accent !shadow-none">Сегодня сделана — открыть</Link>
+          ) : (
+            <form action={startProgramDay} className="mt-3">
+              <input type="hidden" name="slug" value={daily.slug} /><input type="hidden" name="day" value="0" />
+              <button className="btn">Начать сегодняшнюю</button>
+            </form>
+          )}
+        </section>
+      )}
 
       <section className="card">
         <dl className="grid grid-cols-2 gap-2">
