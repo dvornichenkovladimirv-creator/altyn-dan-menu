@@ -139,3 +139,12 @@ export async function setEntryAmount(formData: FormData) {
 export async function quickAddFood(formData: FormData) {
   await addFoodEntry({}, formData);
 }
+
+// Перенос записи в другой приём пищи того же дня.
+export async function moveEntry(formData: FormData) {
+  const meal = formData.get("meal");
+  if (!isMeal(meal)) return;
+  const supabase = await createClient();
+  await supabase.from("diary_entries").update({ meal }).eq("id", Number(formData.get("id")));
+  revalidatePath("/");
+}
