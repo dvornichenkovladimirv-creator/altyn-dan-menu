@@ -9,6 +9,9 @@ import { deleteEntry, repeatYesterday, setEntryAmount, stepEntry } from "./diary
 import { amountOf, baseOf, portionsOf } from "@/lib/diary";
 import { Art } from "@/components/hero";
 import { mood } from "@/lib/mood";
+import { PushHint } from "@/components/push-hint";
+import { DAILY_SLUG, PROGRAMS, dailyStreak } from "@/lib/programs";
+import { startProgramDay } from "./workouts/actions";
 import { STEP_GOAL, stepsByDay, stepsNote } from "@/lib/steps";
 import { almaty, formatSleep, hhmm, isFreshBedtime, verdict as sleepVerdict } from "@/lib/sleep";
 import { SleepForm } from "@/components/sleep-form";
@@ -46,7 +49,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const supabase = await createClient();
   const weekStart = shiftDay(now, -6);
-  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes, stepsRes] = await Promise.all([
+  const dailyTitle = PROGRAMS.find((p) => p.slug === DAILY_SLUG)?.days[0]?.title ?? null;
+  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes, stepsRes, dailyRes] = await Promise.all([
     supabase.from("diary_entries").select("id,meal,title,grams,servings,base_amount,kcal,protein,fat,carbs").eq("day", day).order("id"),
     supabase.from("water_days").select("ml").eq("day", day).maybeSingle(),
     isToday ? supabase.from("habits").select("id,title,kind,start_day,habit_marks(day)").eq("archived", false).order("id") : Promise.resolve({ data: [] }),
@@ -58,7 +62,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     isToday ? supabase.from("sleep_entries").select("day,bed_time,wake_time,minutes,quality").lte("day", now).order("day", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("sleep_pending").select("started_at").maybeSingle() : Promise.resolve({ data: null }),
     isToday ? supabase.from("step_records").select("day,steps").gte("day", weekStart).lte("day", now) : Promise.resolve({ data: [] }),
+    isToday && dailyTitle ? supabase.from("workouts").select("id,day").eq("title", dailyTitle).gte("day", shiftDay(now, -120)).order("day", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
+  const dailyRows = (dailyRes.data ?? []) as { id: number; day: string }[];
+  const dailyDone = dailyRows.find((r) => r.day === now);
+  const dailyDays = dailyStreak(dailyRows.map((r) => r.day), now, shiftDay);
   // Шаги приходят с часов; карточка появляется, когда есть хоть одна запись за неделю.
   const stepDays = stepsByDay((stepsRes.data ?? []) as { day: string; steps: number }[], Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i)));
   const stepsToday = stepDays[stepDays.length - 1]?.steps ?? 0;
@@ -154,6 +162,25 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       {isToday && !CLIPS.has("water") && <Drink />}
       {isToday && <Celebrate id={`water:${day}`} active={water >= goal} label="Норма воды выпита!" />}
       {isToday && <Celebrate id={`kcal:${day}`} active={eaten >= final.kcal * 0.93 && eaten <= final.kcal * 1.07} label="Калории в норме!" />}
+
+      {isToday && <PushHint />}
+
+      {isToday && dailyTitle && (
+        <section className="card daily flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold text-accent">Моя ежедневная</h2>
+            <p className="text-sm">{dailyTitle} · {dailyDays > 0 ? `${dailyDays} ${daysWord(dailyDays)} подряд` : "серия не начата"}</p>
+          </div>
+          {dailyDone ? (
+            <Link href={`/workouts/${dailyDone.id}`} className="shrink-0 rounded-xl border border-accent px-4 py-2.5 text-sm font-semibold text-accent">Сделана ✓</Link>
+          ) : (
+            <form action={startProgramDay} className="shrink-0">
+              <input type="hidden" name="slug" value={DAILY_SLUG} /><input type="hidden" name="day" value="0" />
+              <button className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Начать</button>
+            </form>
+          )}
+        </section>
+      )}
 
       <section className="card rise-2">
         <div className="flex items-center gap-3">

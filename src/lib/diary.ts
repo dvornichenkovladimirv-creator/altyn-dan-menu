@@ -39,3 +39,25 @@ export function step(e: DiaryEntry, direction: 1 | -1): EntryPatch | null {
   const next = amountOf(e) + direction * baseOf(e);
   return next > baseOf(e) * 0.25 ? rescale(e, next) : null;
 }
+
+// «Часто едите»: продукты, которые записывали чаще всего, с их обычной порцией.
+export type EatenRow = { food_id: number; grams: number | null; base_amount: number | null };
+export type Frequent = { food_id: number; times: number; grams: number };
+
+export function frequent(rows: EatenRow[], limit = 6): Frequent[] {
+  const byFood = new Map<number, { times: number; portions: Map<number, number> }>();
+  for (const r of rows) {
+    const portion = Math.round(Number(r.base_amount ?? r.grams ?? 0));
+    if (!(portion > 0)) continue;
+    const f = byFood.get(r.food_id) ?? { times: 0, portions: new Map<number, number>() };
+    f.times++;
+    f.portions.set(portion, (f.portions.get(portion) ?? 0) + 1);
+    byFood.set(r.food_id, f);
+  }
+  return [...byFood.entries()]
+    .filter(([, f]) => f.times >= 2)
+    // Обычная порция — та, что встречалась чаще; при равенстве берём меньшую.
+    .map(([food_id, f]) => ({ food_id, times: f.times, grams: [...f.portions.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] }))
+    .sort((a, b) => b.times - a.times || a.food_id - b.food_id)
+    .slice(0, limit);
+}

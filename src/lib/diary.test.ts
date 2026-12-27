@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { portionsOf, rescale, step, type DiaryEntry } from "./diary.ts";
+import { frequent, portionsOf, rescale, step, type DiaryEntry } from "./diary.ts";
 
 const egg: DiaryEntry = { grams: 55, servings: null, base_amount: null, kcal: 86.4, protein: 7, fat: 6, carbs: 0.4 };
 const plov: DiaryEntry = { grams: null, servings: 1, base_amount: null, kcal: 620, protein: 30, fat: 22, carbs: 70 };
@@ -36,4 +36,16 @@ test("точное количество и границы", () => {
   assert.equal(rescale(egg, 6000), null);
   assert.equal(rescale(plov, 21), null);
   assert.equal(rescale(egg, Number.NaN), null);
+});
+
+test("часто едите: по числу записей, с обычной порцией", () => {
+  const rows = [
+    { food_id: 1, grams: 55, base_amount: null }, { food_id: 1, grams: 110, base_amount: 55 }, { food_id: 1, grams: 60, base_amount: null },
+    { food_id: 2, grams: 200, base_amount: null }, { food_id: 2, grams: 200, base_amount: null },
+    { food_id: 3, grams: 30, base_amount: null },
+    { food_id: 4, grams: null, base_amount: null },
+  ];
+  assert.deepEqual(frequent(rows), [{ food_id: 1, times: 3, grams: 55 }, { food_id: 2, times: 2, grams: 200 }]);
+  assert.equal(frequent(rows, 1).length, 1);
+  assert.deepEqual(frequent([]), []);
 });

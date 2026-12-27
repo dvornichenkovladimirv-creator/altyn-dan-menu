@@ -134,3 +134,8 @@ export async function setEntryAmount(formData: FormData) {
   if (patch) await supabase.from("diary_entries").update(patch).eq("id", id);
   revalidatePath("/");
 }
+
+// Быстрое добавление из списка «Часто едите»: тот же продукт с обычной порцией, без экрана ввода.
+export async function quickAddFood(formData: FormData) {
+  await addFoodEntry({}, formData);
+}

@@ -6,6 +6,9 @@ import { isDay, today } from "@/lib/dates";
 import { MEALS, fmt, isMeal } from "@/lib/meals";
 import { nutritionFor, type Nutrition } from "@/lib/recipes";
 import { SearchBox } from "./search-box";
+import { frequent } from "@/lib/diary";
+import { quickAddFood } from "../diary-actions";
+import { shiftDay } from "@/lib/dates";
 
 type Food = { id: number; name: string; kcal: number; protein: number; fat: number; carbs: number; owner_id: string | null };
 type Recipe = { id: number; title: string; recipe_nutrition?: Nutrition };
@@ -24,6 +27,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
   let foods: Food[] = [];
   let recipes: Recipe[] = [];
   let recent = false;
+  let often: { food: Food; grams: number; times: number }[] = [];
 
   if (q) {
     const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
@@ -47,6 +51,15 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
       foods = ((f.data ?? []) as Food[]).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
       recent = true;
     }
+    // Что записывали чаще всего за три месяца — с обычной порцией, чтобы добавить в одно касание.
+    const eaten = await supabase.from("diary_entries").select("food_id,grams,base_amount").not("food_id", "is", null).gte("day", shiftDay(today(), -90)).limit(1500);
+    const top = frequent((eaten.data ?? []) as { food_id: number; grams: number | null; base_amount: number | null }[]);
+    if (top.length) {
+      let fq = supabase.from("foods").select("id,name,kcal,protein,fat,carbs,owner_id").in("id", top.map((t) => t.food_id));
+      if (halalOnly) fq = fq.eq("halal", true);
+      const byId = new Map((((await fq).data ?? []) as Food[]).map((f) => [f.id, f]));
+      often = top.flatMap((t) => (byId.has(t.food_id) ? [{ food: byId.get(t.food_id)!, grams: t.grams, times: t.times }] : []));
+    }
   }
 
   return (
@@ -57,6 +70,27 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
       </header>
 
       <Suspense><SearchBox initial={q} /></Suspense>
+
+      {often.length > 0 && (
+        <section>
+          <h2 className="label">Часто едите</h2>
+          <ul className="card divide-y divide-line !py-1">
+            {often.map(({ food, grams }) => (
+              <li key={food.id} className="flex items-center gap-3 py-2.5">
+                <Link href={`/add/food/${food.id}?${ctx}`} className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{food.name}</span>
+                  <span className="block text-sm text-muted">{fmt(grams)} г · {fmt((Number(food.kcal) * grams) / 100)} ккал</span>
+                </Link>
+                <form action={quickAddFood}>
+                  <input type="hidden" name="food_id" value={food.id} /><input type="hidden" name="grams" value={grams} />
+                  <input type="hidden" name="day" value={day} /><input type="hidden" name="meal" value={meal} />
+                  <button aria-label={`Добавить: ${food.name}, ${grams} г`} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent">+ {fmt(grams)} г</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {recipes.length > 0 && (
         <section>
