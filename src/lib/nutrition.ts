@@ -47,10 +47,15 @@ export function bmr(b: Pick<Body, "sex" | "birthDate" | "heightCm" | "weightKg">
   return base + (b.sex === "male" ? 5 : -161);
 }
 
+// Норма калорий из суточного расхода с учётом цели и нижней безопасной границы.
+export function kcalFor(tdee: number, goal: Goal, sex: Sex): number {
+  return Math.max(MIN_KCAL[sex], Math.round((tdee * GOAL[goal].kcalFactor) / 10) * 10);
+}
+
 export function calcTargets(b: Body, today?: Date): Targets & { bmr: number; tdee: number } {
   const basal = bmr(b, today);
   const tdee = basal * ACTIVITY[b.activity].factor;
-  const kcal = Math.max(MIN_KCAL[b.sex], Math.round((tdee * GOAL[b.goal].kcalFactor) / 10) * 10);
+  const kcal = kcalFor(tdee, b.goal, b.sex);
   const protein = Math.round(b.weightKg * GOAL[b.goal].proteinPerKg);
   const fat = Math.round(b.weightKg * FAT_PER_KG);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));

@@ -1,0 +1,38 @@
+# Проверка каждого обновления до слияния: типы, правила кода, тесты и сборка.
+name: Проверка
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Типы, run: "npx next typegen && npx tsc --noEmit" }
+          - { name: Правила кода, run: "npm run lint" }
+          - { name: Тесты, run: "npm test" }
+          - { name: Сборка, run: "npm run build" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # Открытые адрес и ключ базы лежат в примере; секретов для проверки не нужно.
+      - run: cp .env.example .env.local
+      - run: ${{ matrix.run }}

@@ -10,7 +10,9 @@ import { sleepFoodNote } from "@/lib/sleep-food";
 import { amountOf, baseOf, portionsOf } from "@/lib/diary";
 import { Art } from "@/components/hero";
 import { mood } from "@/lib/mood";
+import { Suspense } from "react";
 import { PushHint } from "@/components/push-hint";
+import { EnergyHint } from "@/components/energy-hint";
 import { DAILY_SLUG, PROGRAMS, dailyStreak } from "@/lib/programs";
 import { startProgramDay } from "./workouts/actions";
 import { STEP_GOAL, stepsByDay, stepsNote } from "@/lib/steps";
@@ -174,6 +176,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       {isToday && <Celebrate id={`kcal:${day}`} active={eaten >= final.kcal * 0.93 && eaten <= final.kcal * 1.07} label="Калории в норме!" />}
 
       {isToday && <PushHint />}
+      {isToday && <Suspense fallback={null}><EnergyHint profile={profile} /></Suspense>}
 
       {isToday && dailyTitle && (
         <section className="card daily flex items-center gap-3">
