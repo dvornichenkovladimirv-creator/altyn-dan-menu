@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { isMedia, recognizeFood, type PhotoResult } from "@/lib/vision";
+import { isMedia, recognizeFood, type Correction, type PhotoResult } from "@/lib/vision";
 import { isDay, today } from "@/lib/dates";
 import { isMeal } from "@/lib/meals";
 
@@ -15,20 +15,38 @@ const Previous = z.array(z.object({
   protein: z.number().min(0).max(100), fat: z.number().min(0).max(100), carbs: z.number().min(0).max(100),
 })).min(1).max(12);
 
+type RawCorrection = { text: string; previous: unknown };
+
+function parseCorrection(raw: RawCorrection): Correction | null {
+  const text = String(raw.text ?? "").trim().slice(0, 300);
+  const previous = Previous.safeParse(raw.previous);
+  return text.length >= 2 && previous.success ? { text, previous: previous.data } : null;
+}
+
+// Еда по описанию словами: «два яйца, кофе с молоком, бутерброд с сыром».
+export async function recognizeText(input: string, correction?: RawCorrection): Promise<PhotoResult> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { status: "failed" };
+  const text = String(input ?? "").trim().slice(0, 1000);
+  if (text.length < 2) return { status: "not_food" };
+  if (!correction) return recognizeFood({ text });
+  const parsed = parseCorrection(correction);
+  return parsed ? recognizeFood({ text }, parsed) : { status: "failed" };
+}
+
 // correction — поправка словами к уже распознанному списку («не сметана, а майонез»).
-export async function recognizePhoto(dataUrl: string, correction?: { text: string; previous: unknown }): Promise<PhotoResult> {
+export async function recognizePhoto(dataUrl: string, correction?: RawCorrection): Promise<PhotoResult> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { status: "failed" };
 
   const m = /^data:([a-z/]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m || !isMedia(m[1]) || m[2].length > MAX_BASE64) return { status: "failed" };
-  if (!correction) return recognizeFood(m[2], m[1]);
-
-  const text = String(correction.text ?? "").trim().slice(0, 300);
-  const previous = Previous.safeParse(correction.previous);
-  if (text.length < 2 || !previous.success) return { status: "failed" };
-  return recognizeFood(m[2], m[1], { text, previous: previous.data });
+  const photo = { base64: m[2], mediaType: m[1] };
+  if (!correction) return recognizeFood({ photo });
+  const parsed = parseCorrection(correction);
+  return parsed ? recognizeFood({ photo }, parsed) : { status: "failed" };
 }
 
 const Saved = z.array(z.object({

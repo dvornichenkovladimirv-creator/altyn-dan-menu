@@ -1,17 +1,29 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { recognizePhoto, savePhotoItems } from "./actions";
+import { recognizePhoto, recognizeText, savePhotoItems } from "./actions";
+import { TextInput } from "../text/input";
 import type { PhotoItem } from "@/lib/vision";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 
 type Row = PhotoItem & { key: number; gramsText: string };
 
-const MESSAGES: Record<string, string> = {
-  not_food: "На фото не удалось распознать еду. Снимите тарелку ближе и при хорошем свете.",
-  not_configured: "Распознавание по фото ещё не подключено: в настройках сайта нет ключа Claude API.",
+type Mode = "photo" | "text";
+const COMMON = {
+  not_configured: "Распознавание еды ещё не подключено: в настройках сайта нет ключа Claude API.",
   busy: "Сервис распознавания сейчас перегружен. Попробуйте через минуту.",
-  failed: "Не получилось распознать фото. Попробуйте ещё раз или добавьте еду поиском.",
+};
+const MESSAGES: Record<Mode, Record<string, string>> = {
+  photo: {
+    ...COMMON,
+    not_food: "На фото не удалось распознать еду. Снимите тарелку ближе и при хорошем свете.",
+    failed: "Не получилось распознать фото. Попробуйте ещё раз или добавьте еду поиском.",
+  },
+  text: {
+    ...COMMON,
+    not_food: "Не нашёл еды в описании. Напишите, что съели: «два яйца и кофе с молоком».",
+    failed: "Не получилось разобрать описание. Попробуйте ещё раз или добавьте еду поиском.",
+  },
 };
 
 // Уменьшаем фото до отправки: так быстрее по мобильной сети и дешевле в распознавании.
@@ -25,7 +37,9 @@ async function shrink(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 
-export function Recognizer({ day, meal: initialMeal }: { day: string; meal: Meal }) {
+// Один экран для двух способов: фото тарелки или описание словами. Проверка и сохранение общие.
+export function Recognizer({ day, meal: initialMeal, mode = "photo" }: { day: string; meal: Meal; mode?: Mode }) {
+  const [described, setDescribed] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [note, setNote] = useState("");
@@ -52,26 +66,41 @@ export function Recognizer({ day, meal: initialMeal }: { day: string; meal: Meal
         setRows(result.items.map((i, key) => ({ ...i, key, gramsText: String(i.grams) })));
         setNote(result.note);
       } else {
-        setMessage(MESSAGES[result.status]);
+        setMessage(MESSAGES.photo[result.status]);
       }
     });
   }
 
-  // Поправка словами: отправляем фото, текущий список и текст, получаем список заново.
+  function onText(text: string) {
+    setRows(null); setMessage(""); setNote(""); setFix("");
+    setDescribed(text);
+    startRecognize(async () => {
+      const result = await recognizeText(text);
+      if (result.status === "ok") {
+        setRows(result.items.map((i, key) => ({ ...i, key, gramsText: String(i.grams) })));
+        setNote(result.note);
+      } else {
+        setMessage(MESSAGES.text[result.status]);
+      }
+    });
+  }
+
+  // Поправка словами: отправляем исходное фото или описание, текущий список и текст, получаем список заново.
   function correct() {
-    if (!rows || !preview || fix.trim().length < 2) return;
+    if (!rows || (mode === "photo" ? !preview : !described) || fix.trim().length < 2) return;
     setMessage("");
     startRecognize(async () => {
-      const result = await recognizePhoto(preview, {
+      const correction = {
         text: fix,
         previous: rows.filter((r) => grams(r) > 0).map((r) => ({ name: r.name, grams: grams(r), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs })),
-      });
+      };
+      const result = await (mode === "photo" ? recognizePhoto(preview!, correction) : recognizeText(described, correction));
       if (result.status === "ok") {
         setRows(result.items.map((i, key) => ({ ...i, key, gramsText: String(i.grams) })));
         setNote(result.note);
         setFix("");
       } else {
-        setMessage(result.status === "not_food" || result.status === "failed" ? "Не получилось применить поправку. Сформулируйте иначе или поправьте вес вручную." : MESSAGES[result.status]);
+        setMessage(result.status === "not_food" || result.status === "failed" ? "Не получилось применить поправку. Сформулируйте иначе или поправьте вес вручную." : MESSAGES[mode][result.status]);
       }
     });
   }
@@ -97,13 +126,15 @@ export function Recognizer({ day, meal: initialMeal }: { day: string; meal: Meal
         <img src={preview} alt="Фото еды" className="aspect-[4/3] w-full rounded-2xl object-cover" />
       )}
 
-      <label className={`btn cursor-pointer ${rows ? "!bg-surface !text-accent border border-line" : ""} ${recognizing ? "pointer-events-none opacity-60" : ""}`}>
+      {mode === "text" && <TextInput busy={recognizing} onSubmit={onText} again={rows !== null} />}
+
+      {mode === "photo" && <label className={`btn cursor-pointer ${rows ? "!bg-surface !text-accent border border-line" : ""} ${recognizing ? "pointer-events-none opacity-60" : ""}`}>
         {recognizing ? "Распознаём…" : preview ? "Сделать другое фото" : "Сфотографировать еду"}
         <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={recognizing}
           onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
-      </label>
+      </label>}
 
-      {!preview && !recognizing && (
+      {mode === "photo" && !preview && !recognizing && (
         <p className="text-sm text-muted">
           Снимите тарелку целиком сверху. Приложение предложит состав и вес — проверьте и поправьте перед сохранением.
           Фото отправляется на распознавание в сервис Claude и в приложении не хранится.
@@ -115,7 +146,7 @@ export function Recognizer({ day, meal: initialMeal }: { day: string; meal: Meal
       {rows && rows.length > 0 && (
         <>
           <section className="card">
-            <h2 className="font-semibold">Что на фото</h2>
+            <h2 className="font-semibold">{mode === "photo" ? "Что на фото" : "Что записать"}</h2>
             <p className="text-sm text-muted">Это оценка. Поправьте вес, уберите лишнее или опишите ошибку словами ниже.</p>
             <ul className="mt-2 divide-y divide-line">
               {rows.map((r) => (
@@ -175,7 +206,7 @@ export function Recognizer({ day, meal: initialMeal }: { day: string; meal: Meal
           </button>
         </>
       )}
-      {rows && rows.length === 0 && <p className="card text-sm text-muted">Все позиции убраны. Сделайте другое фото или добавьте еду поиском.</p>}
+      {rows && rows.length === 0 && <p className="card text-sm text-muted">Все позиции убраны. {mode === "photo" ? "Сделайте другое фото" : "Опишите еду заново"} или добавьте еду поиском.</p>}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { isDay, today } from "@/lib/dates";
 import { MEALS, fmt, isMeal } from "@/lib/meals";
 import { nutritionFor, type Nutrition } from "@/lib/recipes";
 import { SearchBox } from "./search-box";
+import { WorldSearch } from "./world-search";
 import { frequent } from "@/lib/diary";
 import { quickAddFood } from "../diary-actions";
 import { shiftDay } from "@/lib/dates";
@@ -130,12 +131,14 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
       )}
 
       {q && foods.length === 0 && recipes.length === 0 && (
-        <p className="card text-muted">По запросу «{q}» ничего не найдено. Добавьте продукт сами — по данным с упаковки.</p>
+        <p className="card text-muted">В основной базе «{q}» нет. Поищите среди магазинных товаров или добавьте продукт сами — по данным с упаковки.</p>
       )}
+      {q.length >= 2 && <WorldSearch key={q} q={q} day={day} meal={meal} />}
       {!q && !recent && (
         <p className="card text-muted">Начните вводить название: «гречка», «куриная грудка», «плов».</p>
       )}
 
+      <Link href={`/add/text?${ctx}`} className="btn">Описать словами или голосом</Link>
       <div className="grid grid-cols-3 gap-2">
         <Link href={`/add/photo?${ctx}`} className="btn !bg-surface !text-accent border border-line">Фото</Link>
         <Link href={`/add/barcode?${ctx}`} className="btn !bg-surface !text-accent border border-line">Штрихкод</Link>

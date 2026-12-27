@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ACTIVITY, GOAL, ageOn } from "@/lib/nutrition";
+import { getProfile } from "@/lib/profile";
+import { loadEnergy } from "@/lib/energy-data";
 
 export type ProfileState = { error?: string; values?: Record<string, string> };
 
@@ -68,6 +70,16 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
 
   revalidatePath("/", "layout");
   redirect("/");
+}
+
+// Принять норму по факту. Число считается заново на сервере, из формы не берётся.
+export async function applyRealNorm() {
+  const { profile } = await getProfile();
+  const view = await loadEnergy(profile);
+  if (!profile || view?.suggested == null) return;
+  const supabase = await createClient();
+  await supabase.from("profiles").update({ kcal_override: view.suggested, updated_at: new Date().toISOString() }).eq("id", profile.id);
+  revalidatePath("/", "layout");
 }
 
 const REMINDERS_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/reminders`;
