@@ -1,10 +1,11 @@
-// Рассылка напоминаний (вода, взвешивание, сон, тренировка) через Web Push. Работает в Supabase Edge Functions (Deno).
+// Рассылка напоминаний (вода, взвешивание, сон, тренировка, итог недели) через Web Push. Работает в Supabase Edge Functions (Deno).
 // GET  — открытый ключ для подписки браузера.
 // POST с заголовком x-cron-secret — плановый запуск раз в час (pg_cron).
 // POST с Authorization пользователя — тестовое уведомление ему самому.
 // Ключи подписи создаются при первом запуске и хранятся в таблице app_secrets.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { weeklyBody } from "./weekly.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const SITE = "https://altyn-dan-menu.vercel.app";
@@ -49,6 +50,26 @@ async function send(subs: Sub[], note: Note) {
 const litres = (ml: number) => (ml / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 const waterGoal = (kg: number | null) => Math.min(4000, Math.max(1500, Math.round(((kg ?? 70) * 30) / 250) * 250));
 
+// Итог последних семи дней, включая сегодня. null — за неделю ничего не записано.
+async function weeklyNote(user: string, day: string): Promise<Note | null> {
+  const shift = (n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
+  const weekStart = shift(-6);
+  const [food, weights, sleep, workouts] = await Promise.all([
+    db.from("diary_entries").select("day,kcal").eq("user_id", user).gte("day", weekStart).lte("day", day),
+    db.from("weight_entries").select("day,kg").eq("user_id", user).gte("day", shift(-13)).lte("day", day),
+    db.from("sleep_entries").select("minutes").eq("user_id", user).gte("day", weekStart).lte("day", day),
+    db.from("workouts").select("id", { count: "exact", head: true }).eq("user_id", user).gte("day", weekStart).lte("day", day),
+  ]);
+  const kcal = new Map<string, number>();
+  // Сегодня ещё не закончилось — в среднее его не берём.
+  for (const e of food.data ?? []) if (e.day !== day) kcal.set(e.day, (kcal.get(e.day) ?? 0) + Number(e.kcal));
+  const body = weeklyBody({
+    kcalByDay: [...kcal.values()], weekStart, workouts: workouts.count ?? 0,
+    weights: (weights.data ?? []).map((w) => ({ day: w.day, kg: Number(w.kg) })), sleepMinutes: (sleep.data ?? []).map((s) => Number(s.minutes)),
+  });
+  return body ? { title: "Итог недели", body, url: "/", tag: "weekly" } : null;
+}
+
 async function runHourly() {
   await vapid();
   // Время Алматы: UTC+5 круглый год.
@@ -74,7 +95,7 @@ async function runHourly() {
   let sent = 0, failed = 0;
   for (const user of users) {
     // Без сохранённых настроек действуют значения по умолчанию.
-    const s = (settings ?? []).find((r) => r.user_id === user) ?? { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8, sleep_enabled: true, sleep_hour: 22, workout_enabled: true, workout_hour: 18 };
+    const s = (settings ?? []).find((r) => r.user_id === user) ?? { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8, sleep_enabled: true, sleep_hour: 22, workout_enabled: true, workout_hour: 18, weekly_enabled: true, weekly_hour: 19 };
     const notes: Note[] = [];
 
     if (s.water_enabled && hour >= s.water_from && hour <= s.water_to && (hour - s.water_from) % s.water_step === 0) {
@@ -96,6 +117,10 @@ async function runHourly() {
     if (s.workout_enabled && hour === s.workout_hour && !(trained ?? []).some((w) => w.user_id === user)) {
       notes.push({ title: "Тренировка ждёт", body: "Ежедневная на площадке ещё не сделана — начать можно в одно касание", url: "/workouts", tag: "workout" });
     }
+    if (s.weekly_enabled && now.getUTCDay() === 0 && hour === s.weekly_hour) {
+      const note = await weeklyNote(user, day);
+      if (note) notes.push(note);
+    }
     for (const note of notes) {
       const r = await send(byUser.get(user)!, note);
       sent += r.sent; failed += r.failed;
@@ -112,6 +137,9 @@ Deno.serve(async (req: Request) => {
     const cron = req.headers.get("x-cron-secret");
     if (cron) {
       if (cron !== (await secret("cron"))) return json({ error: "forbidden" }, 403);
+      // Просмотр текста итога для одного пользователя, без отправки.
+      const preview = new URL(req.url).searchParams.get("weekly_for");
+      if (preview) return json(await weeklyNote(preview, new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10)));
       return json(await runHourly());
     }
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { removeSubscription, saveReminders, saveSubscription, sendTestPush } from "./actions";
 
-export type ReminderSettings = { water_enabled: boolean; water_from: number; water_to: number; water_step: number; weight_enabled: boolean; weight_hour: number; sleep_enabled: boolean; sleep_hour: number; workout_enabled: boolean; workout_hour: number };
+export type ReminderSettings = { water_enabled: boolean; water_from: number; water_to: number; water_step: number; weight_enabled: boolean; weight_hour: number; sleep_enabled: boolean; sleep_hour: number; workout_enabled: boolean; workout_hour: number; weekly_enabled: boolean; weekly_hour: number };
 
 const keyBytes = (base64url: string) => {
   const raw = atob(base64url.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(base64url.length / 4) * 4, "="));
@@ -139,6 +139,15 @@ export function Reminders({ publicKey, settings }: { publicKey: string | null; s
           <select name="workout_hour" defaultValue={settings.workout_hour} className={select}>{HOURS.map((h) => <option key={h} value={h}>{hh(h)}</option>)}</select>
         </label>
         <p className="text-xs text-muted">Если тренировка за сегодня уже записана, напоминание не придёт.</p>
+
+        <label className="flex items-center justify-between gap-3">
+          <span className="font-medium">Итог недели</span>
+          <input type="checkbox" name="weekly_enabled" defaultChecked={settings.weekly_enabled} className="size-5 accent-(--accent)" />
+        </label>
+        <label className="block text-xs text-muted">по воскресеньям в
+          <select name="weekly_hour" defaultValue={settings.weekly_hour} className={select}>{HOURS.map((h) => <option key={h} value={h}>{hh(h)}</option>)}</select>
+        </label>
+        <p className="text-xs text-muted">Вес, калории, сон и тренировки за неделю одной строкой.</p>
 
         <button className="btn !bg-surface !text-accent border border-line !shadow-none">Сохранить расписание</button>
       </form>

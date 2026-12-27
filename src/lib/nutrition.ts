@@ -52,6 +52,12 @@ export function kcalFor(tdee: number, goal: Goal, sex: Sex): number {
   return Math.max(MIN_KCAL[sex], Math.round((tdee * GOAL[goal].kcalFactor) / 10) * 10);
 }
 
+// Калории под нужный темп (кг в неделю, минус — снижение). null — вышло бы ниже безопасной границы.
+export function kcalForRate(tdee: number, perWeek: number, sex: Sex): number | null {
+  const kcal = Math.round((tdee + (perWeek * 7700) / 7) / 10) * 10;
+  return kcal >= MIN_KCAL[sex] ? kcal : null;
+}
+
 export function calcTargets(b: Body, today?: Date): Targets & { bmr: number; tdee: number } {
   const basal = bmr(b, today);
   const tdee = basal * ACTIVITY[b.activity].factor;

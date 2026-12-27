@@ -5,12 +5,13 @@ import { useState } from "react";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 import { Cover } from "./cover";
 
-export type Card = { id: number; title: string; meal: Meal; cook_minutes: number | null; photo_path: string | null; kcal: number; protein: number; fat: number; carbs: number };
+export type Card = { id: number; title: string; meal: Meal; cook_minutes: number | null; photo_path: string | null; own: boolean; kcal: number; protein: number; fat: number; carbs: number };
 
 // Фильтр по приёму пищи работает в браузере: все блюда уже загружены, переключение мгновенное.
 export function RecipeGrid({ cards, initial }: { cards: Card[]; initial: Meal | null }) {
-  const [meal, setMeal] = useState<Meal | null>(initial);
-  const rows = meal ? cards.filter((c) => c.meal === meal) : cards;
+  const [meal, setMeal] = useState<Meal | "own" | null>(initial);
+  const hasOwn = cards.some((c) => c.own);
+  const rows = meal === "own" ? cards.filter((c) => c.own) : meal ? cards.filter((c) => c.meal === meal) : cards;
   const chip = (active: boolean) =>
     `shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium ${active ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface"}`;
 
@@ -18,6 +19,7 @@ export function RecipeGrid({ cards, initial }: { cards: Card[]; initial: Meal | 
     <>
       <nav className="-mx-4 flex gap-2 overflow-x-auto px-4" aria-label="Приём пищи">
         <button type="button" aria-pressed={!meal} onClick={() => setMeal(null)} className={chip(!meal)}>Все</button>
+        {hasOwn && <button type="button" aria-pressed={meal === "own"} onClick={() => setMeal("own")} className={chip(meal === "own")}>Мои</button>}
         {MEAL_KEYS.map((m) => (
           <button key={m} type="button" aria-pressed={meal === m} onClick={() => setMeal(m)} className={chip(meal === m)}>{MEALS[m]}</button>
         ))}

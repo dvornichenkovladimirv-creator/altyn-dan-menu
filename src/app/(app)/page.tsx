@@ -405,6 +405,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             )}
             <div className="mt-2 flex items-center justify-between gap-3">
               <Link href={`/add?meal=${meal}&day=${day}`} className="py-1 font-semibold text-accent">+ Добавить</Link>
+              {list.length > 1 && (
+                <Link href={`/recipes/edit?day=${day}&meal=${meal}`} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-accent">Сохранить как блюдо</Link>
+              )}
               {list.length === 0 && before.length > 0 && (
                 <form action={repeatYesterday}>
                   <input type="hidden" name="day" value={day} /><input type="hidden" name="meal" value={meal} />
