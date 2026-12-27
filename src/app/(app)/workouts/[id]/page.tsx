@@ -100,7 +100,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
                 ))}
               </ol>
             )}
-            <SetForm key={sets.length} workoutId={w.id} weId={item.id} kind={kind} last={last} />
+            <SetForm key={sets.length} weId={item.id} kind={kind} last={last} done={sets.length} />
           </section>
         );
       })}

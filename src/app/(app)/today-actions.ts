@@ -5,20 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { isDay, today } from "@/lib/dates";
 import { duration, fromPending, hhmm, isTime } from "@/lib/sleep";
 
-// Вода: прибавляет или убавляет объём за сегодня, не опускаясь ниже нуля.
-export async function addWater(formData: FormData) {
-  const delta = Number(formData.get("ml"));
-  if (![250, 500, -250].includes(delta)) return;
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return;
-  const day = today();
-  const { data: row } = await supabase.from("water_days").select("ml").eq("day", day).maybeSingle();
-  const ml = Math.min(20000, Math.max(0, (row?.ml ?? 0) + delta));
-  await supabase.from("water_days").upsert({ user_id: auth.user.id, day, ml }, { onConflict: "user_id,day" });
-  revalidatePath("/");
-}
-
 // Привычка: ставит или снимает отметку за сегодня.
 export async function toggleHabit(formData: FormData) {
   const habitId = Number(formData.get("id")) || 0;

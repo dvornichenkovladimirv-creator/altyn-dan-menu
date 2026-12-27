@@ -32,6 +32,7 @@ export default async function LabsPage() {
       <BodyTabs active="labs" />
 
       <Link href="/labs/new" className="btn">Добавить анализ</Link>
+      {list.length > 0 && <Link href="/report" className="block text-center text-sm font-semibold text-accent">Отчёт для врача в PDF</Link>}
 
       {list.length === 0 && (
         <p className="card text-sm text-muted">

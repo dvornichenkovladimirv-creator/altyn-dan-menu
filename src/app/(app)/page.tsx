@@ -11,6 +11,8 @@ import { amountOf, baseOf, portionsOf } from "@/lib/diary";
 import { Art } from "@/components/hero";
 import { mood } from "@/lib/mood";
 import { Suspense } from "react";
+import { WaterCard } from "@/components/water-card";
+import { FoodNotes } from "@/components/food-notes";
 import { PushHint } from "@/components/push-hint";
 import { EnergyHint } from "@/components/energy-hint";
 import { DAILY_SLUG, PROGRAMS, dailyStreak } from "@/lib/programs";
@@ -23,7 +25,7 @@ import { Drink } from "@/components/drink";
 import { CLIPS } from "@/lib/character-clips";
 import { summarize } from "@/lib/week";
 import { trend } from "@/lib/weight";
-import { cancelBed, goToBed, wakeUp, addWater, toggleHabit } from "./today-actions";
+import { cancelBed, goToBed, wakeUp, toggleHabit } from "./today-actions";
 
 type Entry = {
   id: number; meal: Meal; title: string; grams: number | null; servings: number | null; base_amount: number | null;
@@ -116,8 +118,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const water = waterRes.data?.ml ?? 0;
   const goal = waterGoal(profile.weight_kg != null ? Number(profile.weight_kg) : null);
-  const glasses = goal / 250;
-  const full = Math.min(glasses, Math.floor(water / 250));
 
   return (
     <div className="space-y-4">
@@ -175,6 +175,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       {isToday && <Celebrate id={`water:${day}`} active={water >= goal} label="Норма воды выпита!" />}
       {isToday && <Celebrate id={`kcal:${day}`} active={eaten >= final.kcal * 0.93 && eaten <= final.kcal * 1.07} label="Калории в норме!" />}
 
+      {isToday && <FoodNotes />}
       {isToday && <PushHint />}
       {isToday && <Suspense fallback={null}><EnergyHint profile={profile} /></Suspense>}
 
@@ -195,28 +196,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </section>
       )}
 
-      <section className="card rise-2">
-        <div className="flex items-center gap-3">
-          <Art name="water" className="size-14 rounded-xl" size={56} />
-          <div className="min-w-0 flex-1">
-            <h2 className="font-semibold">Вода</h2>
-            <p className="text-sm text-muted"><b className="text-foreground">{fmt(water / 1000, 2)} л</b> из {fmt(goal / 1000, 2)} л{water >= goal ? " · цель достигнута" : ""}</p>
-          </div>
-        </div>
-        <ol className="mt-3 flex flex-wrap gap-1.5" aria-label={`Выпито стаканов: ${full} из ${glasses}`}>
-          {Array.from({ length: glasses }, (_, i) => (
-            <li key={i} className={`h-7 w-5 rounded-b-lg rounded-t-sm border-2 ${i < full ? "border-carbs bg-carbs/70" : "border-line"} ${i === full - 1 ? "pop" : ""}`} />
-          ))}
-        </ol>
-        {isToday && (
-          <form action={addWater} data-drink data-clip="water" className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
-            <button name="ml" value="250" className="btn !bg-carbs !shadow-none">+ стакан</button>
-            <button name="ml" value="500" className="btn !bg-surface !text-carbs border border-line">+ 0,5 л</button>
-            <button name="ml" value="-250" aria-label="Убрать стакан" disabled={water === 0} className="rounded-xl border border-line bg-surface px-4 text-lg text-muted disabled:opacity-40">−</button>
-          </form>
-        )}
-        <p className="mt-2 text-xs text-muted">Ориентир — 30 мл на кг веса. Это общее правило, а не медицинская норма.</p>
-      </section>
+      <WaterCard day={day} isToday={isToday} ml={water} goal={goal}><Art name="water" className="size-14 rounded-xl" size={56} /></WaterCard>
 
       {isToday && (
         <section className="card rise-3">

@@ -10,6 +10,7 @@ import { MeasureForm, PhotoUpload, TargetForm, WeightForm } from "./forms";
 import { MEASURES } from "./measures";
 import { deletePhoto, deleteWeight } from "./actions";
 import { BodyTabs } from "./tabs";
+import { Compare, type Shot } from "./compare";
 import { Hero } from "@/components/hero";
 import { AvatarCard } from "@/components/avatar-card";
 
@@ -26,7 +27,7 @@ export default async function BodyPage() {
     getProfile(),
     supabase.from("weight_entries").select("id,day,kg").order("day").limit(400),
     supabase.from("measurements").select("day,neck_cm,chest_cm,waist_cm,hips_cm,thigh_cm,biceps_cm,body_fat_pct,body_fat_estimated").order("day", { ascending: false }).limit(60),
-    supabase.from("progress_photos").select("id,day,path").order("day", { ascending: false }).limit(30),
+    supabase.from("progress_photos").select("id,day,path").order("day", { ascending: false }).order("id", { ascending: false }).limit(60),
   ]);
 
   const points = (weights.data ?? []).map((w) => ({ id: w.id as number, day: w.day as string, kg: Number(w.kg) }));
@@ -55,6 +56,15 @@ export default async function BodyPage() {
   const signedUrls = photoRows.length
     ? (await supabase.storage.from("progress").createSignedUrls(photoRows.map((p) => p.path as string), 3600)).data ?? []
     : [];
+
+  // Для сравнения подписываем фото весом, если рядом с датой (до недели) было взвешивание.
+  const shots: Shot[] = photoRows.flatMap((p, i) => {
+    const url = signedUrls[i]?.signedUrl, day = p.day as string;
+    if (!url) return [];
+    const gap = (x: { day: string }) => Math.abs(Date.parse(x.day) - Date.parse(day)) / 86_400_000;
+    const near = points.filter((x) => gap(x) <= 7).sort((a, b) => gap(a) - gap(b))[0];
+    return [{ id: p.id as number, day, label: new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`)), url, kg: near ? `${kg(near.kg)} кг` : null }];
+  });
 
   return (
     <div className="space-y-4">
@@ -143,6 +153,8 @@ export default async function BodyPage() {
           <MeasureForm key={rows.length + (rows[0]?.day ?? "")} day={now} />
         </details>
       </section>
+
+      {shots.length > 1 && <Compare shots={shots} />}
 
       <section className="card">
         <h2 className="font-semibold">Фото прогресса</h2>

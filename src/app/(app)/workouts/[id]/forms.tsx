@@ -1,32 +1,49 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { addExercise, addSet, createExercise, updateWorkout, type WorkoutState } from "../actions";
+import { useActionState, useState, type FormEvent } from "react";
+import { checkSet } from "@/lib/ops";
+import { addOp, useOps } from "@/lib/outbox";
+import { formatSet } from "@/lib/training";
+import { addExercise, createExercise, updateWorkout, type WorkoutState } from "../actions";
 
-export function SetForm({ workoutId, weId, kind, last }: {
-  workoutId: number; weId: number; kind: "strength" | "cardio"; last: { a: string; b: string };
-}) {
-  const [state, action, pending] = useActionState<WorkoutState, FormData>(addSet, {});
-  const [a, b] = kind === "cardio" ? [["minutes", "мин"], ["distance_km", "км"]] : [["weight_kg", "кг"], ["reps", "повт."]];
+// Подход сразу появляется в списке и лежит в очереди на телефоне, пока его не примет сервер.
+export function SetForm({ weId, kind, last, done }: { weId: number; kind: "strength" | "cardio"; last: { a: string; b: string }; done: number }) {
+  const [error, setError] = useState("");
+  const waiting = useOps().flatMap((o) => (o.kind === "set" && o.data.we === weId ? [o] : []));
+  const cardio = kind === "cardio";
+  const fields = cardio ? [["minutes", "мин", last.a], ["distance_km", "км", last.b]] : [["weight_kg", "кг", last.a], ["reps", "повт.", last.b]];
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const r = checkSet(weId, cardio, Object.fromEntries(new FormData(e.currentTarget)));
+    if ("error" in r) return setError(r.error);
+    setError(addOp({ kind: "set", data: r.data }) ? "" : "Телефон не дал сохранить запись: освободите память.");
+  }
   return (
-    <form action={action} className="mt-2">
-      <input type="hidden" name="workout_id" value={workoutId} />
-      <input type="hidden" name="we_id" value={weId} />
-      <input type="hidden" name="kind" value={kind} />
-      <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
-        {[[a, last.a], [b, last.b]].map(([[name, unit], value]) => (
-          <label key={name as string} className="relative block">
-            <span className="sr-only">{unit}</span>
-            <input name={name as string} inputMode="decimal" defaultValue={value as string}
-              required={name === "reps" || name === "minutes"} className="field !py-2.5 pr-12" />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">{unit}</span>
-          </label>
-        ))}
-        <button className="rounded-xl bg-accent px-4 py-2.5 font-semibold text-on-accent disabled:opacity-60" disabled={pending}
-          aria-label="Добавить подход">{pending ? "…" : "+"}</button>
-      </div>
-      {state.error && <p role="alert" className="mt-1 text-sm text-protein">{state.error}</p>}
-    </form>
+    <>
+      {waiting.length > 0 && (
+        <ol className={`divide-y divide-line ${done ? "border-t border-line" : "mt-2"}`} start={done + 1}>
+          {waiting.map((o, i) => (
+            <li key={o.id} className="flex items-center justify-between py-1.5">
+              <span><span className="mr-3 inline-block w-5 text-sm text-muted">{done + i + 1}</span><b className="tabular-nums">{formatSet(o.data)}</b></span>
+              <span className="text-xs text-muted">отправляется…</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <form onSubmit={submit} data-offline className="mt-2">
+        <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+          {fields.map(([name, unit, value]) => (
+            <label key={name} className="relative block">
+              <span className="sr-only">{unit}</span>
+              <input name={name} inputMode="decimal" defaultValue={value} required={name === "reps" || name === "minutes"} className="field !py-2.5 pr-12" />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">{unit}</span>
+            </label>
+          ))}
+          <button className="rounded-xl bg-accent px-4 py-2.5 font-semibold text-on-accent" aria-label="Добавить подход">+</button>
+        </div>
+        {error && <p role="alert" className="mt-1 text-sm text-protein">{error}</p>}
+      </form>
+    </>
   );
 }
 

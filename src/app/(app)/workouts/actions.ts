@@ -8,14 +8,7 @@ import { findProgram } from "@/lib/programs";
 
 export type WorkoutState = { error?: string };
 
-const num = (v: FormDataEntryValue | null): number | null => {
-  const s = String(v ?? "").trim().replace(",", ".");
-  if (!s) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : NaN;
-};
 const id = (v: FormDataEntryValue | null) => Number(v) || 0;
-const bad = (v: number | null, min: number, max: number) => v != null && (Number.isNaN(v) || v < min || v > max);
 
 export async function createWorkout(formData: FormData) {
   const supabase = await createClient();
@@ -88,30 +81,6 @@ export async function removeExercise(formData: FormData) {
   const supabase = await createClient();
   await supabase.from("workout_exercises").delete().eq("id", id(formData.get("id")));
   revalidatePath(`/workouts/${id(formData.get("workout_id"))}`);
-}
-
-export async function addSet(_prev: WorkoutState, formData: FormData): Promise<WorkoutState> {
-  const weId = id(formData.get("we_id"));
-  const cardio = formData.get("kind") === "cardio";
-  let row: Record<string, number | null>;
-  if (cardio) {
-    const minutes = num(formData.get("minutes")), distance = num(formData.get("distance_km"));
-    if (minutes == null || bad(minutes, 0.1, 1000)) return { error: "Время — от 0,1 до 1000 минут" };
-    if (bad(distance, 0.01, 500)) return { error: "Дистанция — до 500 км" };
-    row = { minutes, distance_km: distance };
-  } else {
-    const reps = num(formData.get("reps")), weight = num(formData.get("weight_kg"));
-    if (reps == null || bad(reps, 1, 500) || !Number.isInteger(reps)) return { error: "Повторы — целое число от 1 до 500" };
-    if (bad(weight, 0, 600)) return { error: "Вес — от 0 до 600 кг" };
-    row = { reps, weight_kg: weight ?? 0 };
-  }
-  const supabase = await createClient();
-  const { data: last } = await supabase.from("workout_sets").select("position").eq("workout_exercise_id", weId)
-    .order("position", { ascending: false }).limit(1).maybeSingle();
-  const { error } = await supabase.from("workout_sets").insert({ workout_exercise_id: weId, position: (last?.position ?? 0) + 1, ...row });
-  if (error) return { error: "Не удалось сохранить. Попробуйте ещё раз" };
-  revalidatePath(`/workouts/${id(formData.get("workout_id"))}`);
-  return {};
 }
 
 export async function deleteSet(formData: FormData) {
