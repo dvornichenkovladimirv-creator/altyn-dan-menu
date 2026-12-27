@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatDay, shiftDay, today } from "@/lib/dates";
 import { volume, type SetRow } from "@/lib/training";
-import { createWorkout, repeatWorkout, startProgramDay } from "./actions";
+import { createWorkout, repeatWorkout } from "./actions";
 import { DAILY_SLUG, PROGRAMS, dailyStreak } from "@/lib/programs";
 import { daysWord } from "@/lib/habits";
 import { Hero } from "@/components/hero";
@@ -48,12 +48,9 @@ export default async function WorkoutsPage() {
             ))}
           </ol>
           {doneToday ? (
-            <Link href={`/workouts/${doneToday.id}`} className="btn mt-3 !bg-surface !text-accent border border-accent !shadow-none">Сегодня сделана — открыть</Link>
+            <Link href="/workouts/daily" className="btn mt-3 !bg-surface !text-accent border border-accent !shadow-none">Сегодня начата — открыть</Link>
           ) : (
-            <form action={startProgramDay} className="mt-3">
-              <input type="hidden" name="slug" value={daily.slug} /><input type="hidden" name="day" value="0" />
-              <button className="btn">Начать сегодняшнюю</button>
-            </form>
+            <Link href="/workouts/daily" className="btn mt-3">Начать сегодняшнюю</Link>
           )}
         </section>
       )}

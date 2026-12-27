@@ -28,3 +28,9 @@ test("вода с неотправленными записями", () => {
   assert.equal(waterWith([water(250), water(500), water(250, "2026-12-26")], "2026-12-27", 1000), 1750);
   assert.equal(waterWith([water(-250), water(500)], "2026-12-27", 0), 500);
 });
+
+test("подход ежедневной тренировки", () => {
+  const data = { day: "2026-12-28", item: 0, reps: 8, weight_kg: 0 };
+  assert.deepEqual(cleanOp({ id, kind: "daily", data: { ...data, title: "x" } }), { id, kind: "daily", data });
+  for (const bad of [{ item: -1 }, { item: 1.5 }, { reps: 0 }, { day: "завтра" }]) assert.equal(cleanOp({ id, kind: "daily", data: { ...data, ...bad } }), null);
+});
