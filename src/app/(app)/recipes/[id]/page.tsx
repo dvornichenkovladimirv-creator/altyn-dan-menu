@@ -6,10 +6,11 @@ import { MEALS, fmt, isMeal, type Meal } from "@/lib/meals";
 import { nutritionFor } from "@/lib/recipes";
 import { Cover } from "../cover";
 import { RecipeForm } from "./form";
+import { deleteDish } from "../dish-actions";
 
 type Recipe = {
   id: number; title: string; description: string | null; meal: Meal; servings: number;
-  cook_minutes: number | null; steps: string[]; photo_path: string | null;
+  cook_minutes: number | null; steps: string[]; photo_path: string | null; owner_id: string | null;
   recipe_ingredients: { grams: number; position: number; foods: { name: string } | null }[];
 };
 
@@ -19,7 +20,7 @@ export default async function RecipePage({ params, searchParams }: {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
   const { data } = await supabase.from("recipes")
-    .select("id,title,description,meal,servings,cook_minutes,steps,photo_path,recipe_ingredients(grams,position,foods(name))")
+    .select("id,title,description,meal,servings,cook_minutes,steps,photo_path,owner_id,recipe_ingredients(grams,position,foods(name))")
     .eq("id", Number(id) || 0).maybeSingle();
   if (!data) notFound();
   const r = data as unknown as Recipe;
@@ -70,7 +71,7 @@ export default async function RecipePage({ params, searchParams }: {
         </ul>
       </section>
 
-      <section className="card">
+      {r.steps.length > 0 && <section className="card">
         <h2 className="font-semibold">Приготовление</h2>
         <ol className="mt-2 space-y-3">
           {r.steps.map((s, i) => (
@@ -80,7 +81,20 @@ export default async function RecipePage({ params, searchParams }: {
             </li>
           ))}
         </ol>
-      </section>
+      </section>}
+
+      {r.owner_id && (
+        <div className="space-y-2">
+          <Link href={`/recipes/edit?id=${r.id}`} className="btn !bg-surface !text-accent border border-line !shadow-none">Изменить блюдо</Link>
+          <details>
+            <summary className="cursor-pointer py-2 text-center text-sm font-semibold text-muted">Удалить блюдо</summary>
+            <form action={deleteDish} className="mt-1">
+              <input type="hidden" name="id" value={r.id} />
+              <button className="w-full py-2 text-sm font-semibold text-protein">Да, удалить. Записи в дневнике останутся</button>
+            </form>
+          </details>
+        </div>
+      )}
     </div>
   );
 }

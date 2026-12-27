@@ -140,6 +140,12 @@ export async function quickAddFood(formData: FormData) {
   await addFoodEntry({}, formData);
 }
 
+// Быстрое добавление одной порции своего блюда.
+export async function quickAddDish(formData: FormData) {
+  formData.set("servings", "1");
+  await addRecipeEntry({}, formData);
+}
+
 // Перенос записи в другой приём пищи того же дня.
 export async function moveEntry(formData: FormData) {
   const meal = formData.get("meal");

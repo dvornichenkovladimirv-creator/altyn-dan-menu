@@ -8,7 +8,7 @@ import { nutritionFor, type Nutrition } from "@/lib/recipes";
 import { SearchBox } from "./search-box";
 import { WorldSearch } from "./world-search";
 import { frequent } from "@/lib/diary";
-import { quickAddFood } from "../diary-actions";
+import { quickAddDish, quickAddFood } from "../diary-actions";
 import { shiftDay } from "@/lib/dates";
 
 type Food = { id: number; name: string; kcal: number; protein: number; fat: number; carbs: number; owner_id: string | null };
@@ -29,6 +29,8 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
   let recipes: Recipe[] = [];
   let recent = false;
   let often: { food: Food; grams: number; times: number }[] = [];
+
+  let mine: Recipe[] = [];
 
   if (q) {
     const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
@@ -52,6 +54,11 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
       foods = ((f.data ?? []) as Food[]).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
       recent = true;
     }
+    // Свои блюда: сначала для этого приёма пищи, затем новые.
+    const own = await supabase.from("recipes").select("id,title,meal").not("owner_id", "is", null).order("id", { ascending: false }).limit(50);
+    const sorted = [...(own.data ?? [])].sort((a, b) => Number(b.meal === meal) - Number(a.meal === meal)).slice(0, 6);
+    const n = await nutritionFor(supabase, sorted.map((r) => r.id as number));
+    mine = sorted.map((r) => ({ id: r.id as number, title: r.title as string, recipe_nutrition: n.get(r.id as number) })).filter((r) => r.recipe_nutrition);
     // Что записывали чаще всего за три месяца — с обычной порцией, чтобы добавить в одно касание.
     const eaten = await supabase.from("diary_entries").select("food_id,grams,base_amount").not("food_id", "is", null).gte("day", shiftDay(today(), -90)).limit(1500);
     const top = frequent((eaten.data ?? []) as { food_id: number; grams: number | null; base_amount: number | null }[]);
@@ -71,6 +78,27 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
       </header>
 
       <Suspense><SearchBox initial={q} /></Suspense>
+
+      {mine.length > 0 && (
+        <section>
+          <h2 className="label">Мои блюда</h2>
+          <ul className="card divide-y divide-line !py-1">
+            {mine.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 py-2.5">
+                <Link href={`/recipes/${r.id}?${ctx}`} className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{r.title}</span>
+                  <span className="block text-sm text-muted">{fmt(r.recipe_nutrition!.kcal)} ккал · Б {fmt(r.recipe_nutrition!.protein)}</span>
+                </Link>
+                <form action={quickAddDish}>
+                  <input type="hidden" name="recipe_id" value={r.id} />
+                  <input type="hidden" name="day" value={day} /><input type="hidden" name="meal" value={meal} />
+                  <button aria-label={`Добавить порцию: ${r.title}`} className="h-10 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent">+ порция</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {often.length > 0 && (
         <section>
