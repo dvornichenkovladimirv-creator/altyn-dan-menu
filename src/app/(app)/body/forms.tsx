@@ -24,17 +24,22 @@ export function WeightForm({ day, lastKg }: { day: string; lastKg: string }) {
   );
 }
 
-export function TargetForm({ target }: { target: string }) {
+export function TargetForm({ target, date, min }: { target: string; date: string; min: string }) {
   const [state, action, pending] = useActionState<BodyState, FormData>(saveTarget, {});
   return (
     <form action={action} className="mt-3 space-y-2">
-      <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+      <div className="grid grid-cols-2 items-end gap-2">
         <div>
           <label className="label" htmlFor="target">Целевой вес, кг</label>
           <input id="target" name="target" inputMode="decimal" defaultValue={target} className="field" />
         </div>
-        <button className="btn !w-auto !bg-surface !text-accent border border-line px-5" disabled={pending}>{pending ? "…" : "Сохранить"}</button>
+        <div>
+          <label className="label" htmlFor="target_date">К какой дате</label>
+          <input id="target_date" name="target_date" type="date" min={min} defaultValue={date} className="field" />
+        </div>
       </div>
+      <p className="text-xs text-muted">Дата не обязательна. С датой появится график с контрольными точками.</p>
+      <button className="btn !bg-surface !text-accent border border-line !shadow-none" disabled={pending}>{pending ? "Сохраняем…" : "Сохранить цель"}</button>
       {state.error && <p role="alert" className="text-sm text-protein">{state.error}</p>}
     </form>
   );

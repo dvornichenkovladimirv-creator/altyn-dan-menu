@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { isDay, today } from "@/lib/dates";
+import { isDay, shiftDay, today } from "@/lib/dates";
+import { getProfile } from "@/lib/profile";
+import { earliestDay } from "@/lib/goal";
+import { trend } from "@/lib/weight";
 import { estimateBodyFat } from "@/lib/body-fat";
 
 export type BodyState = { error?: string; ok?: boolean };
@@ -35,13 +38,36 @@ export async function saveWeight(_prev: BodyState, formData: FormData): Promise<
   return { ok: true };
 }
 
+// Цель: вес и, по желанию, срок. Со сроком запоминаем точку старта — от неё строится график.
 export async function saveTarget(_prev: BodyState, formData: FormData): Promise<BodyState> {
   const kg = num(formData.get("target"));
   if (kg != null && (Number.isNaN(kg) || kg < 30 || kg > 300)) return { error: "Цель — от 30 до 300 кг" };
+  const dateInput = String(formData.get("target_date") ?? "").trim();
+  if (dateInput && !isDay(dateInput)) return { error: "Проверьте дату" };
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { error: "Войдите заново" };
-  const { error } = await supabase.from("profiles").update({ target_weight_kg: kg }).eq("id", auth.user.id);
+  const { profile } = await getProfile();
+  if (!profile) return { error: "Войдите заново" };
+
+  let goal: { target_date: string | null; goal_start_day: string | null; goal_start_kg: number | null } = { target_date: null, goal_start_day: null, goal_start_kg: null };
+  if (kg != null && dateInput) {
+    const now = today();
+    const same = profile.target_date === dateInput && Number(profile.target_weight_kg) === kg && profile.goal_start_day && profile.goal_start_kg != null;
+    if (same) goal = { target_date: dateInput, goal_start_day: profile.goal_start_day, goal_start_kg: Number(profile.goal_start_kg) };
+    else {
+      const { data } = await supabase.from("weight_entries").select("day,kg").gte("day", shiftDay(now, -60)).order("day");
+      const points = (data ?? []).map((w) => ({ day: w.day as string, kg: Number(w.kg) }));
+      if (!points.length) return { error: "Сначала запишите вес — от него строится график" };
+      const start = Math.round(trend(points)[points.length - 1] * 10) / 10;
+      const height = Number(profile.height_cm ?? 0) / 100;
+      if (Math.abs(kg - start) < 0.5) return { error: `Вы уже почти у цели: сейчас около ${String(start).replace(".", ",")} кг. Срок не нужен` };
+      if (height > 0 && kg < start && kg / height ** 2 < 18.5) return { error: `Для вашего роста это ниже здорового веса. Цель со сроком — от ${Math.ceil(18.5 * height ** 2)} кг` };
+      const earliest = earliestDay(start, kg, now);
+      if (dateInput < earliest) return { error: `Слишком быстро. При безопасном темпе до ${kg < start ? "1 %" : "0,5 %"} веса в неделю реальный срок — не раньше ${earliest.split("-").reverse().join(".")}` };
+      if (dateInput > shiftDay(now, 730)) return { error: "Срок — не дальше двух лет" };
+      goal = { target_date: dateInput, goal_start_day: now, goal_start_kg: start };
+    }
+  }
+  const { error } = await supabase.from("profiles").update({ target_weight_kg: kg, ...goal }).eq("id", profile.id);
   if (error) return { error: "Не удалось сохранить. Попробуйте ещё раз" };
   revalidatePath("/body");
   return { ok: true };

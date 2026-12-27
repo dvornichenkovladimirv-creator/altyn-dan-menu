@@ -1,6 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/lib/profile";
-import { formatDay, today } from "@/lib/dates";
+import { getProfile, toBody } from "@/lib/profile";
+import { loadEnergy } from "@/lib/energy-data";
+import { kcalForRate } from "@/lib/nutrition";
+import { GoalCard } from "./goal";
+import { formatDay, shiftDay, today } from "@/lib/dates";
 import { changeOver, trend, weeklyRate, weeksToTarget } from "@/lib/weight";
 import { WeightChart } from "./weight-chart";
 import { MeasureForm, PhotoUpload, TargetForm, WeightForm } from "./forms";
@@ -34,6 +37,12 @@ export default async function BodyPage() {
   const targetKg = target != null ? Number(target) : null;
   const rate = weeklyRate(points);
   const weeks = last && targetKg != null ? weeksToTarget(smooth[smooth.length - 1], targetKg, rate) : null;
+  const plan = targetKg != null && profile?.target_date && profile.goal_start_day && profile.goal_start_kg != null
+    ? { startDay: profile.goal_start_day, startKg: Number(profile.goal_start_kg), targetDay: profile.target_date, targetKg } : null;
+  // Калории под нужный темп считаем от расхода по факту, а пока его нет — от формулы.
+  const energy = plan ? await loadEnergy(profile) : null;
+  const tdee = energy ? (energy.energy.status === "ready" ? energy.energy.tdee : energy.formula) : null;
+  const sex = toBody(profile)?.sex;
   const week = changeOver(points, 7), month = changeOver(points, 30);
 
   const rows = (measures.data ?? []) as Measure[];
@@ -66,7 +75,7 @@ export default async function BodyPage() {
             </dl>
             {chart.length >= 2 && <div className="mt-3"><WeightChart points={chart} target={targetKg} /></div>}
             {chart.length < 2 && <p className="mt-3 text-sm text-muted">График появится после второго взвешивания.</p>}
-            {targetKg != null && (
+            {targetKg != null && !plan && (
               <p className="mt-3 rounded-xl bg-accent-soft p-3 text-sm">
                 {weeks === 0 ? `Цель ${kg(targetKg)} кг достигнута.`
                   : weeks != null ? `До цели ${kg(targetKg)} кг при текущем темпе — около ${weeks} нед. Это прогноз по последним 4 неделям, а не обещание.`
@@ -79,8 +88,13 @@ export default async function BodyPage() {
           <p className="mt-1 text-sm text-muted">Запишите первое взвешивание. Лучше взвешиваться утром, натощак — так цифры сопоставимы.</p>
         )}
         <WeightForm key={points.length + (last?.kg ?? 0)} day={now} lastKg={last ? kg(last.kg) : "например, 80,5"} />
-        <TargetForm key={`t${targetKg}`} target={targetKg != null ? String(targetKg) : ""} />
+        <TargetForm key={`t${targetKg}:${profile?.target_date ?? ""}`} target={targetKg != null ? String(targetKg).replace(".", ",") : ""} date={profile?.target_date ?? ""} min={shiftDay(now, 7)} />
       </section>
+
+      {plan && last && (
+        <GoalCard plan={plan} today={now} smooth={points.map((p, i) => ({ day: p.day, kg: smooth[i] }))} norm={energy?.current ?? null}
+          needKcal={tdee != null && sex ? (rate) => kcalForRate(tdee, rate, sex) : null} />
+      )}
 
       {points.length > 0 && (
         <details className="card">

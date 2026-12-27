@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { realEnergy } from "./energy.ts";
 import { shiftDay } from "./dates.ts";
-import { kcalFor } from "./nutrition.ts";
+import { kcalFor, kcalForRate } from "./nutrition.ts";
 
 const today = "2026-12-27";
 const at = (i: number) => shiftDay(today, i - 21); // день i из 0…21
@@ -41,4 +41,10 @@ test("норма из расхода: цель и нижняя граница", 
   assert.equal(kcalFor(2750, "lose", "male"), 2340);
   assert.equal(kcalFor(2750, "maintain", "male"), 2750);
   assert.equal(kcalFor(1500, "lose", "male"), 1500);
+});
+
+test("калории под нужный темп", () => {
+  assert.equal(kcalForRate(2750, -0.5, "male"), 2200);
+  assert.equal(kcalForRate(2750, 0.2, "male"), 2970);
+  assert.equal(kcalForRate(2000, -0.8, "male"), null); // ниже безопасной границы
 });
