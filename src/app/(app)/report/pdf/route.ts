@@ -7,6 +7,7 @@ import { formatRef, labNumber } from "@/lib/labs";
 import { formatSleep, stats } from "@/lib/sleep";
 import { MEASURES } from "../../body/measures";
 import { PERIODS, SECTIONS, ageOn, average, bmi, labLines, sumByDay, weightStats, type LabRow, type Section } from "@/lib/report";
+import { EXTRAS, averageExtra } from "@/lib/extras";
 import { ReportPdf } from "@/lib/report-pdf";
 
 const n = (v: number, d = 0) => v.toLocaleString("ru-RU", { maximumFractionDigits: d });
@@ -26,14 +27,14 @@ export async function GET(request: NextRequest) {
   const range = <T,>(table: string, columns: string, orderBy = "day", on = true) => (on
     ? fetchAll<T>((a, b) => db.from(table).select(columns).gte("day", from).lte("day", now).order(orderBy).range(a, b)) : Promise.resolve([] as T[]));
   type Measure = Record<string, number | null> & { day: string; body_fat_estimated: boolean };
-  type Food = { day: string; kcal: number; protein: number; fat: number; carbs: number };
+  type Food = { day: string; kcal: number; protein: number; fat: number; carbs: number; fiber: number | null; sugar: number | null; salt: number | null };
   const [weights, measures, labs, sleep, food, water, steps, workouts, latest] = await Promise.all([
     range<{ day: string; kg: number }>("weight_entries", "day,kg", "day", has("weight")),
     range<Measure>("measurements", `day,body_fat_estimated,${MEASURES.map((m) => m[0]).join(",")}`, "day", has("weight")),
     // Анализы сдают редко, поэтому берём последние за всё время, а не за период.
     has("labs") ? fetchAll<Omit<LabRow, "day"> & { lab_reports: { day: string } }>((a, b) => db.from("lab_results").select("name,name_key,value,value_text,unit,ref_low,ref_high,ref_text,lab_reports!inner(day)").order("id").range(a, b)) : [],
     range<{ day: string; bed_time: string; minutes: number; quality: number | null }>("sleep_entries", "day,bed_time,minutes,quality", "day", has("sleep")),
-    range<Food>("diary_entries", "day,kcal,protein,fat,carbs", "id", has("food")),
+    range<Food>("diary_entries", "day,kcal,protein,fat,carbs,fiber,sugar,salt", "id", has("food")),
     range<{ day: string; ml: number }>("water_days", "day,ml", "day", has("food")),
     range<{ day: string; steps: number }>("step_records", "day,steps", "start_time", has("activity")),
     range<{ day: string; title: string }>("workouts", "day,title", "id", has("activity")),
@@ -106,6 +107,11 @@ export async function GET(request: NextRequest) {
     else {
       const [kcal, p, f, c] = [0, 1, 2, 3].map((i) => average(eaten.map((d) => d[i]))!);
       pdf.facts([["Калории в среднем за день", `${n(kcal)} ккал`], ["Белки / жиры / углеводы", `${n(p)} / ${n(f)} / ${n(c)} г`], ["Дней с записями", `${eaten.length} из ${days - 1}`]]);
+      const extra = EXTRAS.flatMap(({ key, label, digits }): [string, string][] => {
+        const a = averageExtra(past(food), key);
+        return a ? [[`${label} в среднем за день`, `${key === "salt" ? "от " : ""}${n(a.value, digits)} г (дней с данными: ${a.days})`]] : [];
+      });
+      if (extra.length) { pdf.facts(extra); pdf.note("Сахар — весь, включая природный. Соль, добавленная при готовке, учтена не полностью."); }
     }
     if (ml != null) pdf.facts([["Вода в среднем за день", `${n(ml / 1000, 1)} л`]]);
     if (profile.halal) pdf.facts([["Особенности", "питание халяль"]]);

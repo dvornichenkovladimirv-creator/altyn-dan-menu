@@ -1,4 +1,4 @@
-# Русское название | категория | точное описание в USDA SR Legacy (регулярное выражение) | N = не халяль
+# Русское название | категория | точное описание в USDA SR Legacy (регулярное выражение) | N = не халяль | близкий продукт USDA, если у записи нет клетчатки или сахара
 Куриная грудка без кожи, сырая|Мясо и птица|Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw
 Куриная грудка запечённая|Мясо и птица|Chicken, broilers or fryers, breast, meat only, cooked, roasted
 Куриное бедро без кожи, сырое|Мясо и птица|Chicken, broilers or fryers, dark meat, thigh, meat only, raw
@@ -75,22 +75,22 @@
 Сыр пармезан|Молочные продукты|Cheese, parmesan, hard
 Сыр творожный сливочный|Молочные продукты|Cheese, cream
 Молоко сгущённое с сахаром|Молочные продукты|Milk, canned, condensed, sweetened
-Гречка, сухая|Крупы и макароны|Buckwheat groats, roasted, dry
+Гречка, сухая|Крупы и макароны|Buckwheat groats, roasted, dry||Buckwheat groats, roasted, cooked
 Гречка варёная|Крупы и макароны|Buckwheat groats, roasted, cooked
-Рис белый, сухой|Крупы и макароны|Rice, white, medium-grain, raw, unenriched
-Рис белый варёный|Крупы и макароны|Rice, white, medium-grain, cooked, unenriched
+Рис белый, сухой|Крупы и макароны|Rice, white, medium-grain, raw, unenriched||Rice, white, long-grain, regular, raw, unenriched
+Рис белый варёный|Крупы и макароны|Rice, white, medium-grain, cooked, unenriched||Rice, white, long-grain, regular, unenriched, cooked without salt
 Рис бурый, сухой|Крупы и макароны|Rice, brown, long-grain, raw \(Includes foods for USDA's Food Distribution Program\)
 Рис бурый варёный|Крупы и макароны|Rice, brown, long-grain, cooked \(Includes foods for USDA's Food Distribution Program\)
 Овсяные хлопья, сухие|Крупы и макароны|Cereals, oats, regular and quick, not fortified, dry
 Овсяная каша на воде|Крупы и макароны|Cereals, oats, regular and quick, unenriched, cooked with water \(includes boiling and microwaving\), without salt
-Пшено, сухое|Крупы и макароны|Millet, raw
+Пшено, сухое|Крупы и макароны|Millet, raw||Millet, cooked
 Пшённая каша на воде|Крупы и макароны|Millet, cooked
 Перловка, сухая|Крупы и макароны|Barley, pearled, raw
 Перловка варёная|Крупы и макароны|Barley, pearled, cooked
 Булгур, сухой|Крупы и макароны|Bulgur, dry
 Булгур варёный|Крупы и макароны|Bulgur, cooked
-Кускус, сухой|Крупы и макароны|Couscous, dry
-Киноа, сухая|Крупы и макароны|Quinoa, uncooked
+Кускус, сухой|Крупы и макароны|Couscous, dry||Couscous, cooked
+Киноа, сухая|Крупы и макароны|Quinoa, uncooked||Quinoa, cooked
 Манная крупа|Крупы и макароны|Semolina, unenriched
 Кукурузная крупа|Крупы и макароны|Cornmeal, whole-grain, yellow
 Макароны, сухие|Крупы и макароны|Pasta, dry, unenriched
@@ -119,7 +119,7 @@
 Фасоль белая, сухая|Бобовые|Beans, white, mature seeds, raw
 Горох колотый, сухой|Бобовые|Peas, green, split, mature seeds, raw
 Маш, сухой|Бобовые|Mung beans, mature seeds, raw
-Тофу|Бобовые|Tofu, raw, firm, prepared with calcium sulfate
+Тофу|Бобовые|Tofu, raw, firm, prepared with calcium sulfate||Tofu, raw, regular, prepared with calcium sulfate
 Картофель, сырой|Овощи|Potatoes, flesh and skin, raw
 Картофель варёный|Овощи|Potatoes, boiled, cooked without skin, flesh, without salt
 Картофель запечённый|Овощи|Potatoes, baked, flesh and skin, without salt
@@ -174,7 +174,7 @@
 Клубника|Фрукты и ягоды|Strawberries, raw
 Малина|Фрукты и ягоды|Raspberries, raw
 Черника (голубика)|Фрукты и ягоды|Blueberries, raw
-Смородина чёрная|Фрукты и ягоды|Currants, european black, raw
+Смородина чёрная|Фрукты и ягоды|Currants, european black, raw||Currants, red and white, raw
 Арбуз|Фрукты и ягоды|Watermelon, raw
 Дыня|Фрукты и ягоды|Melons, cantaloupe, raw
 Гранат|Фрукты и ягоды|Pomegranates, raw

@@ -18,6 +18,7 @@ export async function searchFoods(query: string): Promise<DishRow[]> {
   return (data ?? []).map((f) => ({ food_id: f.id as number, name: f.name as string, grams: 100, kcal: Number(f.kcal), protein: Number(f.protein), fat: Number(f.fat), carbs: Number(f.carbs) }));
 }
 
+const extra = z.number().min(0).max(100).nullish();
 const Dish = z.object({
   id: z.number().int().positive().nullable(),
   title: z.string().trim().min(2, "Название — от 2 символов").max(120),
@@ -27,6 +28,7 @@ const Dish = z.object({
     food_id: z.number().int().positive().nullable(), name: z.string().trim().min(2).max(120),
     grams: z.number().gt(0, "Вес каждого продукта — больше нуля").max(10000, "Вес продукта — не больше 10 кг"),
     kcal: z.number().min(0).max(950), protein: z.number().min(0).max(100), fat: z.number().min(0).max(100), carbs: z.number().min(0).max(100),
+    fiber: extra, sugar: extra, salt: extra,
   })).min(1, "Добавьте хотя бы один продукт").max(MAX_ROWS, `Не больше ${MAX_ROWS} продуктов`),
 });
 
@@ -43,7 +45,7 @@ export async function saveDish(input: unknown): Promise<{ error: string }> {
   const fresh = rows.filter((r) => r.food_id == null);
   if (fresh.length) {
     const { data, error } = await supabase.from("foods")
-      .insert(fresh.map((r) => ({ name: r.name, kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs, category: "Мои продукты" }))).select("id,name,kcal");
+      .insert(fresh.map((r) => ({ name: r.name, kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs, fiber: r.fiber ?? null, sugar: r.sugar ?? null, salt: r.salt ?? null, category: "Мои продукты" }))).select("id,name,kcal");
     if (error || data?.length !== fresh.length) return failed;
     fresh.forEach((r, i) => { r.food_id = data[i].id as number; });
   }

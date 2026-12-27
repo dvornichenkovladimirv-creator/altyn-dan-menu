@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isDay, today } from "@/lib/dates";
 import { MEALS, fmt, isMeal, type Meal } from "@/lib/meals";
+import { ExtrasRow } from "@/components/extras";
 import { nutritionFor } from "@/lib/recipes";
 import { Cover } from "../cover";
 import { RecipeForm } from "./form";
@@ -53,7 +54,8 @@ export default async function RecipePage({ params, searchParams }: {
               <dt className="text-xs text-muted">{label}</dt>
             </div>
           ))}
-          <p className="col-span-4 text-xs text-muted">на одну порцию, рассчитано по сырым ингредиентам</p>
+          <ExtrasRow value={n} className="col-span-4" />
+          <p className="col-span-4 text-xs text-muted">на одну порцию, рассчитано по сырым ингредиентам; соль — без той, что добавите при готовке</p>
         </dl>
       )}
 
