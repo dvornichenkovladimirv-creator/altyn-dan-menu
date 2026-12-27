@@ -102,6 +102,8 @@ export async function saveReminders(formData: FormData) {
     weight_hour: hour("weight_hour", 8),
     sleep_enabled: formData.get("sleep_enabled") === "on",
     sleep_hour: hour("sleep_hour", 22),
+    workout_enabled: formData.get("workout_enabled") === "on",
+    workout_hour: hour("workout_hour", 18),
     updated_at: new Date().toISOString(),
   });
   revalidatePath("/profile");
