@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import type { Extras } from "./extras";
 
 // Распознавание еды через Claude — по фото или по описанию словами.
 // Результат — оценка, пользователь подтверждает её перед записью.
@@ -12,6 +13,9 @@ const Item = z.object({
   protein_per_100g: z.number(),
   fat_per_100g: z.number(),
   carbs_per_100g: z.number(),
+  fiber_per_100g: z.number().describe("Клетчатка"),
+  sugar_per_100g: z.number().describe("Весь сахар, включая природный; не больше углеводов"),
+  salt_per_100g: z.number().describe("Соль (натрий × 2,5) с учётом обычной досолки готового блюда"),
 });
 const Result = z.object({
   is_food: z.boolean().describe("false, если еды нет или её нельзя разобрать"),
@@ -19,7 +23,7 @@ const Result = z.object({
   note: z.string().describe("Одна короткая фраза по-русски: что неясно или в чём оценка может ошибаться. Пустая строка, если нечего добавить"),
 });
 
-export type PhotoItem = { name: string; grams: number; kcal: number; protein: number; fat: number; carbs: number };
+export type PhotoItem = { name: string; grams: number; kcal: number; protein: number; fat: number; carbs: number } & Extras;
 export type PhotoResult =
   | { status: "ok"; items: PhotoItem[]; note: string }
   | { status: "not_food" | "not_configured" | "busy" | "failed" };
@@ -55,6 +59,7 @@ type Media = (typeof MEDIA)[number];
 export const isMedia = (v: string): v is Media => (MEDIA as readonly string[]).includes(v);
 
 const inRange = (v: number, max: number) => Number.isFinite(v) && v >= 0 && v <= max;
+const extra = (v: number, max: number) => (inRange(v, max) ? Math.round(v * 100) / 100 : null);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 export type Correction = { text: string; previous: PhotoItem[] };
@@ -103,6 +108,7 @@ export async function recognizeFood(source: FoodSource, correction?: Correction)
       .map((i) => ({
         name: i.name.trim().slice(0, 120), grams: Math.round(i.grams),
         kcal: r1(i.kcal_per_100g), protein: r1(i.protein_per_100g), fat: r1(i.fat_per_100g), carbs: r1(i.carbs_per_100g),
+        fiber: extra(i.fiber_per_100g, 100), sugar: extra(i.sugar_per_100g, i.carbs_per_100g + 1), salt: extra(i.salt_per_100g, 100),
       }));
     if (!items.length) return { status: "not_food" };
     return { status: "ok", items, note: out.note.trim().slice(0, 300) };

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isHalalText, pickHits, rankByName } from "./off.ts";
+import { isHalalText, parseProduct, pickHits, rankByName } from "./off.ts";
 
 const p = (code: string, name: string, kcal: number | null, extra: object = {}) => ({
   code, product_name: name, brands: "Марка", quantity: "",
@@ -28,4 +28,12 @@ test("товары со словами запроса в названии иду
   const list = [p("1", "Strawberry quark", 66), p("2", "Творог 2%", 99), p("3", "Творог 5%", 117), p("4", "Сырок творожный", 200)];
   assert.deepEqual(rankByName("творог 5%", list).map((x) => x.code), ["3", "2", "4", "1"]);
   assert.deepEqual(rankByName("сгущёнка", [p("1", "Молоко", 60), p("2", "Сгущёнки банка", 320)]).map((x) => x.code), ["2", "1"]);
+});
+
+test("сахар и соль берутся с карточки, невозможные значения отбрасываются", () => {
+  const card = (extra: object) => parseProduct({ product_name: "Батончик", nutriments: { "energy-kcal_100g": 400, proteins_100g: 5, fat_100g: 10, carbohydrates_100g: 60, ...extra } });
+  const good = card({ sugars_100g: 40, salt_100g: 0.35 });
+  assert.ok(good.status === "found" && good.product.sugar === 40 && good.product.salt === 0.35 && good.product.fiber === null);
+  const bad = card({ sugars_100g: 90, salt_100g: 350 });
+  assert.ok(bad.status === "found" && bad.product.sugar === null && bad.product.salt === null);
 });

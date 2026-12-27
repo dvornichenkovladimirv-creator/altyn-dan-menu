@@ -86,10 +86,16 @@ export async function createFood(_prev: FormState, formData: FormData): Promise<
     if (!(v >= 0 && v <= 100)) return fail(`${label} на 100 г — от 0 до 100`);
   if (protein + fat + carbs > 100) return fail("Сумма белков, жиров и углеводов не может быть больше 100 г");
 
+  // Необязательные: пустое поле — «нет данных», а не ноль.
+  const [fiber, sugar, salt] = ["fiber", "sugar", "salt"].map((k) => (values[k]?.trim() ? num(formData.get(k)) : null));
+  for (const [label, v] of [["Клетчатка", fiber], ["Сахар", sugar], ["Соль", salt]] as const)
+    if (v != null && !(v >= 0 && v <= 100)) return fail(`${label} на 100 г — от 0 до 100 или пусто`);
+  if (sugar != null && sugar > carbs) return fail("Сахара не может быть больше, чем углеводов");
+
   const supabase = await createClient();
   const { data, error } = await supabase.from("foods")
     .insert({
-      name, kcal, protein, fat, carbs, halal: formData.get("not_halal") !== "on", category: "Мои продукты",
+      name, kcal, protein, fat, carbs, fiber, sugar, salt, halal: formData.get("not_halal") !== "on", category: "Мои продукты",
       source_ref: isBarcode(values.barcode) ? values.barcode : null,
     })
     .select("id").single();
@@ -105,7 +111,7 @@ export async function repeatYesterday(formData: FormData) {
   if (!meal) return;
   const supabase = await createClient();
   const { data: rows } = await supabase.from("diary_entries")
-    .select("food_id,recipe_id,title,grams,servings,kcal,protein,fat,carbs").eq("day", shiftDay(day, -1)).eq("meal", meal).order("id");
+    .select("food_id,recipe_id,title,grams,servings,kcal,protein,fat,carbs,fiber,sugar,salt").eq("day", shiftDay(day, -1)).eq("meal", meal).order("id");
   if (!rows?.length) return;
   await supabase.from("diary_entries").insert(rows.map((r) => ({ ...r, day, meal })));
   revalidatePath("/");

@@ -2,11 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { addFoodEntry, type FormState } from "../../../diary-actions";
+import { ExtrasRow } from "@/components/extras";
+import type { Extras } from "@/lib/extras";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 
 type Per100 = { kcal: number; protein: number; fat: number; carbs: number };
 
-export function FoodForm({ foodId, per100, day, meal }: { foodId: number; per100: Per100; day: string; meal: Meal }) {
+export function FoodForm({ foodId, per100, extras, day, meal }: { foodId: number; per100: Per100; extras: Extras; day: string; meal: Meal }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addFoodEntry, {});
   const [grams, setGrams] = useState("100");
   const g = Number(grams.replace(",", "."));
@@ -34,6 +36,7 @@ export function FoodForm({ foodId, per100, day, meal }: { foodId: number; per100
             <dt className="text-xs text-muted">{label}</dt>
           </div>
         ))}
+        <ExtrasRow value={extras} k={k} className="col-span-4" />
       </dl>
 
       <fieldset>

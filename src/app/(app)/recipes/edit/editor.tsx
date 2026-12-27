@@ -28,7 +28,7 @@ export function DishEditor(props: { id: number | null; title: string; meal: Meal
     return () => { live = false; clearTimeout(t); };
   }, [q]);
 
-  const clean = rows.map((r) => ({ food_id: r.food_id, name: r.name, grams: num(r.text), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs }));
+  const clean = rows.map((r) => ({ food_id: r.food_id, name: r.name, grams: num(r.text), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs, fiber: r.fiber, sugar: r.sugar, salt: r.salt }));
   const total = perServing(clean, Math.max(1, num(servings)));
 
   function add(f: DishRow) {

@@ -6,6 +6,8 @@ export type OffProduct = {
   fat: number;
   carbs: number;
   fiber: number | null;
+  sugar: number | null;
+  salt: number | null;
   halal: boolean;
 };
 
@@ -105,12 +107,13 @@ export function parseProduct(p: Record<string, unknown>): Extract<OffResult, { s
     return { status: "incomplete", name };
 
   const ingredients = `${p.ingredients_text_ru ?? ""} ${p.ingredients_text ?? ""} ${title}`;
-  const fiber = num(n["fiber_100g"]);
+  // Дополнительные показатели: сомнительное значение лучше считать неизвестным.
+  const extra = (key: string, max: number) => { const v = num(n[key]); return ok(v, max) ? Math.round(v * 1000) / 1000 : null; };
   return {
     status: "found",
     product: {
       name, kcal: Math.round(kcal * 10) / 10, protein, fat, carbs,
-      fiber: fiber != null && fiber >= 0 && fiber <= 100 ? fiber : null,
+      fiber: extra("fiber_100g", 100), sugar: extra("sugars_100g", Math.min(100, carbs + 1)), salt: extra("salt_100g", 100),
       halal: isHalalText(ingredients),
     },
   };

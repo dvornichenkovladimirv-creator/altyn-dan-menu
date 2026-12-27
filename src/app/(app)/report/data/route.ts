@@ -24,7 +24,7 @@ export async function GET() {
   const own = (table: string, columns: string) => fetchAll<Row>((a, b) => db.from(table).select(columns).not("owner_id", "is", null).order("id").range(a, b));
 
   const [diary, weights, measures, sleep, water, steps, workouts, labs, marks, dishes, foods] = await Promise.all([
-    all("diary_entries", "day,meal,title,grams,servings,kcal,protein,fat,carbs", "day", "id"),
+    all("diary_entries", "day,meal,title,grams,servings,kcal,protein,fat,carbs,fiber,sugar,salt", "day", "id"),
     all("weight_entries", "day,kg", "day", "id"),
     all("measurements", `day,body_fat_estimated,${MEASURES.map((m) => m[0]).join(",")}`, "day", "id"),
     all("sleep_entries", "day,bed_time,wake_time,minutes,quality,source", "day"),
@@ -34,7 +34,7 @@ export async function GET() {
     all("lab_results", "name,value,value_text,unit,ref_low,ref_high,ref_text,lab_reports!inner(day,lab_name)", "id"),
     all("habit_marks", "day,habits(title,kind)", "day", "habit_id"),
     own("recipes", "title,meal,servings,recipe_ingredients(grams,position,foods(name))"),
-    own("foods", "name,kcal,protein,fat,carbs,source_ref"),
+    own("foods", "name,kcal,protein,fat,carbs,fiber,sugar,salt,source_ref"),
   ]);
 
   const byPosition = (list: unknown) => [...((list ?? []) as Row[])].sort((a, b) => Number(a.position) - Number(b.position));
@@ -53,7 +53,7 @@ export async function GET() {
 
   const sheets: Sheet[] = [
     { name: "Профиль", head: ["Поле", "Значение"], rows: [["Почта", email], ["Дата выгрузки", today()], ...profileRows] },
-    { name: "Дневник питания", head: ["Дата", "Приём пищи", "Что", "Граммы", "Порции", "Ккал", "Белки", "Жиры", "Углеводы"], rows: diary.map((e) => [text(e.day), mealName(e.meal), text(e.title), num(e.grams), num(e.servings), num(e.kcal), num(e.protein), num(e.fat), num(e.carbs)]) },
+    { name: "Дневник питания", head: ["Дата", "Приём пищи", "Что", "Граммы", "Порции", "Ккал", "Белки", "Жиры", "Углеводы", "Клетчатка", "Сахар", "Соль"], rows: diary.map((e) => [text(e.day), mealName(e.meal), text(e.title), num(e.grams), num(e.servings), num(e.kcal), num(e.protein), num(e.fat), num(e.carbs), num(e.fiber), num(e.sugar), num(e.salt)]) },
     { name: "Вес", head: ["Дата", "Кг"], rows: weights.map((w) => [text(w.day), num(w.kg)]) },
     { name: "Замеры", head: ["Дата", ...MEASURES.map(([, label, unit]) => `${label}, ${unit}`), "Жир рассчитан"], rows: measures.map((m) => [text(m.day), ...MEASURES.map(([k]) => num(m[k])), m.body_fat_pct != null && Boolean(m.body_fat_estimated)]) },
     { name: "Сон", head: ["Дата", "Отбой", "Подъём", "Минут", "Качество (1–5)", "Источник"], rows: sleep.map((s) => [text(s.day), text(s.bed_time)?.slice(0, 5), text(s.wake_time)?.slice(0, 5), num(s.minutes), num(s.quality), s.source === "watch" ? "часы" : "вручную"]) },
@@ -74,7 +74,7 @@ export async function GET() {
     { name: "Анализы", head: ["Дата", "Лаборатория", "Показатель", "Значение", "Единица", "Референс от", "Референс до", "Референс текстом"], rows: labs.map((r): Cell[] => { const rep = r.lab_reports as Row; return [text(rep.day), text(rep.lab_name), text(r.name), num(r.value) ?? text(r.value_text), text(r.unit), num(r.ref_low), num(r.ref_high), text(r.ref_text)]; }).sort((a, b) => String(a[0]).localeCompare(String(b[0]))) },
     { name: "Привычки", head: ["Дата", "Привычка"], rows: marks.map((m) => [text(m.day), text((m.habits as Row | null)?.title)]) },
     { name: "Мои блюда", head: ["Блюдо", "Приём пищи", "Порций", "Продукт", "Граммы"], rows: dishes.flatMap((d) => byPosition(d.recipe_ingredients).map((i): Cell[] => [text(d.title), mealName(d.meal), num(d.servings), text((i.foods as Row | null)?.name), num(i.grams)])) },
-    { name: "Мои продукты", head: ["Продукт", "Ккал на 100 г", "Белки", "Жиры", "Углеводы", "Штрихкод"], rows: foods.map((f) => [text(f.name), num(f.kcal), num(f.protein), num(f.fat), num(f.carbs), text(f.source_ref)]) },
+    { name: "Мои продукты", head: ["Продукт", "Ккал на 100 г", "Белки", "Жиры", "Углеводы", "Клетчатка", "Сахар", "Соль", "Штрихкод"], rows: foods.map((f) => [text(f.name), num(f.kcal), num(f.protein), num(f.fat), num(f.carbs), num(f.fiber), num(f.sugar), num(f.salt), text(f.source_ref)]) },
   ];
 
   const file = buildXlsx(sheets);

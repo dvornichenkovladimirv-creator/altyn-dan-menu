@@ -5,6 +5,8 @@ import { recognizePhoto, recognizeText, savePhotoItems } from "./actions";
 import { TextInput } from "../text/input";
 import { dropNote } from "@/lib/outbox";
 import type { PhotoItem } from "@/lib/vision";
+import { ExtrasRow } from "@/components/extras";
+import { sumExtras } from "@/lib/extras";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 
 type Row = PhotoItem & { key: number; gramsText: string };
@@ -93,7 +95,7 @@ export function Recognizer({ day, meal: initialMeal, mode = "photo", initialText
     startRecognize(async () => {
       const correction = {
         text: fix,
-        previous: rows.filter((r) => grams(r) > 0).map((r) => ({ name: r.name, grams: grams(r), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs })),
+        previous: rows.filter((r) => grams(r) > 0).map((r) => ({ name: r.name, grams: grams(r), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs, fiber: r.fiber, sugar: r.sugar, salt: r.salt })),
       };
       const result = await (mode === "photo" ? recognizePhoto(preview!, correction) : recognizeText(described, correction));
       if (result.status === "ok") {
@@ -107,7 +109,11 @@ export function Recognizer({ day, meal: initialMeal, mode = "photo", initialText
   }
 
   const grams = (r: Row) => { const g = Number(r.gramsText.replace(",", ".")); return g > 0 ? g : 0; };
+  const part = (v: number | null, r: Row) => (v == null ? null : (v * grams(r)) / 100);
   const total = (k: "kcal" | "protein" | "fat" | "carbs") => (rows ?? []).reduce((a, r) => a + (r[k] * grams(r)) / 100, 0);
+
+  const totals = sumExtras((rows ?? []).map((r) => ({ fiber: part(r.fiber, r), sugar: part(r.sugar, r), salt: part(r.salt, r) })));
+  const extras = { fiber: totals.fiber.sum, sugar: totals.sugar.sum, salt: totals.salt.sum };
 
   function save() {
     if (!rows) return;
@@ -115,7 +121,7 @@ export function Recognizer({ day, meal: initialMeal, mode = "photo", initialText
       try {
         const result = await savePhotoItems({
           day, meal,
-          items: rows.map((r) => ({ name: r.name, grams: grams(r), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs })),
+          items: rows.map((r) => ({ name: r.name, grams: grams(r), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs, fiber: r.fiber, sugar: r.sugar, salt: r.salt })),
         });
         if (result?.error) setMessage(result.error);
       } catch (e) {
@@ -194,6 +200,7 @@ export function Recognizer({ day, meal: initialMeal, mode = "photo", initialText
                 <dt className="text-xs text-muted">{label}</dt>
               </div>
             ))}
+            <ExtrasRow value={extras} className="col-span-4" />
           </dl>
 
           <fieldset>

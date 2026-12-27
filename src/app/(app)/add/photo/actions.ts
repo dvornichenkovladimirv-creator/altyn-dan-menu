@@ -10,7 +10,11 @@ import { isMeal } from "@/lib/meals";
 
 const MAX_BASE64 = 1_400_000; // ~1 МБ картинки; клиент сжимает фото до отправки
 
+const extra = z.number().min(0).max(100).nullable();
+const EXTRA = { fiber: extra, sugar: extra, salt: extra };
+
 const Previous = z.array(z.object({
+  ...EXTRA,
   name: z.string().trim().min(2).max(120), grams: z.number().gt(0).max(5000), kcal: z.number().min(0).max(950),
   protein: z.number().min(0).max(100), fat: z.number().min(0).max(100), carbs: z.number().min(0).max(100),
 })).min(1).max(12);
@@ -50,6 +54,7 @@ export async function recognizePhoto(dataUrl: string, correction?: RawCorrection
 }
 
 const Saved = z.array(z.object({
+  ...EXTRA,
   name: z.string().trim().min(2).max(120),
   grams: z.number().gt(0).max(5000),
   kcal: z.number().min(0).max(950),
@@ -58,6 +63,7 @@ const Saved = z.array(z.object({
   carbs: z.number().min(0).max(100),
 })).min(1).max(12);
 
+const part = (v: number | null, k: number) => (v == null ? null : Math.round(v * k * 1000) / 1000);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 export async function savePhotoItems(input: { day: string; meal: string; items: unknown }): Promise<{ error: string }> {
@@ -72,6 +78,7 @@ export async function savePhotoItems(input: { day: string; meal: string; items: 
     return {
       day, meal: input.meal, title: i.name, grams: i.grams,
       kcal: r1(i.kcal * k), protein: r1(i.protein * k), fat: r1(i.fat * k), carbs: r1(i.carbs * k),
+      fiber: part(i.fiber, k), sugar: part(i.sugar, k), salt: part(i.salt, k),
     };
   }));
   if (error) return { error: "Не удалось сохранить. Попробуйте ещё раз" };

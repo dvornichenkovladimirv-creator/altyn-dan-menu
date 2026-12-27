@@ -11,6 +11,7 @@ import { amountOf, baseOf, portionsOf } from "@/lib/diary";
 import { Art } from "@/components/hero";
 import { mood } from "@/lib/mood";
 import { Suspense } from "react";
+import { EXTRAS, FIBER_MIN, SALT_MAX, showTotal, sumExtras } from "@/lib/extras";
 import { WaterCard } from "@/components/water-card";
 import { FoodNotes } from "@/components/food-notes";
 import { PushHint } from "@/components/push-hint";
@@ -30,6 +31,7 @@ import { cancelBed, goToBed, wakeUp, toggleHabit } from "./today-actions";
 type Entry = {
   id: number; meal: Meal; title: string; grams: number | null; servings: number | null; base_amount: number | null;
   kcal: number; protein: number; fat: number; carbs: number;
+  fiber: number | null; sugar: number | null; salt: number | null;
 };
 type Habit = { id: number; title: string; kind: HabitKind; start_day: string; habit_marks: { day: string }[] };
 
@@ -56,7 +58,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const weekStart = shiftDay(now, -6);
   const dailyTitle = PROGRAMS.find((p) => p.slug === DAILY_SLUG)?.days[0]?.title ?? null;
   const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes, stepsRes, dailyRes, monthSleepRes, monthFoodRes] = await Promise.all([
-    supabase.from("diary_entries").select("id,meal,title,grams,servings,base_amount,kcal,protein,fat,carbs").eq("day", day).order("id"),
+    supabase.from("diary_entries").select("id,meal,title,grams,servings,base_amount,kcal,protein,fat,carbs,fiber,sugar,salt").eq("day", day).order("id"),
     supabase.from("water_days").select("ml").eq("day", day).maybeSingle(),
     isToday ? supabase.from("habits").select("id,title,kind,start_day,habit_marks(day)").eq("archived", false).order("id") : Promise.resolve({ data: [] }),
     supabase.from("diary_entries").select("meal,title").eq("day", shiftDay(day, -1)).order("id"),
@@ -114,6 +116,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const eaten = Math.round(sum("kcal"));
   const left = final.kcal - eaten;
   const face = mood(eaten, final.kcal, isToday);
+  const extra = sumExtras(entries);
   const share = Math.min(1, eaten / final.kcal);
 
   const water = waterRes.data?.ml ?? 0;
@@ -164,6 +167,16 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             </dl>
           </div>
         </div>
+        {entries.length > 0 && (
+          <details className="mt-3 border-t border-line pt-3">
+            <summary className="grid cursor-pointer list-none grid-cols-3 gap-2 text-center">
+              {EXTRAS.map(({ key, label }) => (
+                <span key={key}><b className="block text-sm">{showTotal(key, extra[key])}</b><span className="text-xs text-muted">{label}</span></span>
+              ))}
+            </summary>
+            <p className="mt-2 text-xs text-muted">Ориентиры ВОЗ для взрослых: клетчатки не меньше {FIBER_MIN} г, соли меньше {SALT_MAX} г в день. Сахар здесь весь, вместе с фруктами и молоком. «От» — часть данных неизвестна; соль, добавленную при готовке, приложение не видит — её можно записать продуктом «Соль».</p>
+          </details>
+        )}
         <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/mood/${face.image}.webp`} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full object-cover ring-1 ring-accent/50" />

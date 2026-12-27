@@ -25,6 +25,15 @@ export function NewFoodForm({ day, meal, name, barcode }: { day: string; meal: s
           </div>
         ))}
       </div>
+      <div className="grid grid-cols-3 gap-2">
+        {[["fiber", "Клетчатка, г"], ["sugar", "Сахар, г"], ["salt", "Соль, г"]].map(([k, label]) => (
+          <div key={k}>
+            <label className="label" htmlFor={k}>{label}</label>
+            <input id={k} name={k} inputMode="decimal" defaultValue={v[k]} className="field" />
+          </div>
+        ))}
+        <p className="col-span-3 text-xs text-muted">Если на упаковке этого нет, оставьте пустым.</p>
+      </div>
       <label className="card flex items-center justify-between gap-3">
         <span className="font-medium">Содержит свинину или алкоголь</span>
         <input type="checkbox" name="not_halal" defaultChecked={v.not_halal === "on"} className="size-5 accent-(--accent)" />

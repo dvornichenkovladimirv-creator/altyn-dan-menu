@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isDay, today } from "@/lib/dates";
+import { extrasOf } from "@/lib/extras";
 import { fmt, isMeal } from "@/lib/meals";
 import { FoodForm } from "./form";
 
@@ -14,7 +15,7 @@ export default async function FoodPage({ params, searchParams }: {
 
   const supabase = await createClient();
   const { data: food } = await supabase.from("foods")
-    .select("id,name,category,kcal,protein,fat,carbs,source,owner_id").eq("id", Number(id) || 0).maybeSingle();
+    .select("id,name,category,kcal,protein,fat,carbs,fiber,sugar,salt,source,owner_id").eq("id", Number(id) || 0).maybeSingle();
   if (!food) notFound();
 
   return (
@@ -29,7 +30,7 @@ export default async function FoodPage({ params, searchParams }: {
         </div>
       </header>
       <FoodForm foodId={food.id} day={day} meal={meal}
-        per100={{ kcal: Number(food.kcal), protein: Number(food.protein), fat: Number(food.fat), carbs: Number(food.carbs) }} />
+        per100={{ kcal: Number(food.kcal), protein: Number(food.protein), fat: Number(food.fat), carbs: Number(food.carbs) }} extras={extrasOf(food)} />
     </div>
   );
 }
