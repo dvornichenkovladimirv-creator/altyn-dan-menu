@@ -5,10 +5,14 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDay, isDay, shiftDay, today } from "@/lib/dates";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 import { daysWord, streak, waterGoal, type HabitKind } from "@/lib/habits";
-import { deleteEntry, repeatYesterday, setEntryAmount, stepEntry } from "./diary-actions";
+import { deleteEntry, moveEntry, repeatYesterday, setEntryAmount, stepEntry } from "./diary-actions";
+import { sleepFoodNote } from "@/lib/sleep-food";
 import { amountOf, baseOf, portionsOf } from "@/lib/diary";
 import { Art } from "@/components/hero";
 import { mood } from "@/lib/mood";
+import { PushHint } from "@/components/push-hint";
+import { DAILY_SLUG, PROGRAMS, dailyStreak } from "@/lib/programs";
+import { startProgramDay } from "./workouts/actions";
 import { STEP_GOAL, stepsByDay, stepsNote } from "@/lib/steps";
 import { almaty, formatSleep, hhmm, isFreshBedtime, verdict as sleepVerdict } from "@/lib/sleep";
 import { SleepForm } from "@/components/sleep-form";
@@ -46,7 +50,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const supabase = await createClient();
   const weekStart = shiftDay(now, -6);
-  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes, stepsRes] = await Promise.all([
+  const dailyTitle = PROGRAMS.find((p) => p.slug === DAILY_SLUG)?.days[0]?.title ?? null;
+  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes, stepsRes, dailyRes, monthSleepRes, monthFoodRes] = await Promise.all([
     supabase.from("diary_entries").select("id,meal,title,grams,servings,base_amount,kcal,protein,fat,carbs").eq("day", day).order("id"),
     supabase.from("water_days").select("ml").eq("day", day).maybeSingle(),
     isToday ? supabase.from("habits").select("id,title,kind,start_day,habit_marks(day)").eq("archived", false).order("id") : Promise.resolve({ data: [] }),
@@ -58,7 +63,20 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     isToday ? supabase.from("sleep_entries").select("day,bed_time,wake_time,minutes,quality").lte("day", now).order("day", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("sleep_pending").select("started_at").maybeSingle() : Promise.resolve({ data: null }),
     isToday ? supabase.from("step_records").select("day,steps").gte("day", weekStart).lte("day", now) : Promise.resolve({ data: [] }),
+    isToday && dailyTitle ? supabase.from("workouts").select("id,day").eq("title", dailyTitle).gte("day", shiftDay(now, -120)).order("day", { ascending: false }) : Promise.resolve({ data: [] }),
+    isToday ? supabase.from("sleep_entries").select("day,minutes").gte("day", shiftDay(now, -29)).lt("day", now) : Promise.resolve({ data: [] }),
+    isToday ? supabase.from("diary_entries").select("day,kcal").gte("day", shiftDay(now, -29)).lt("day", now) : Promise.resolve({ data: [] }),
   ]);
+  // Сон и еда за 30 дней: для каждой записанной ночи — калории того же дня (сегодня не берём, день не закончен).
+  const nights = (monthSleepRes.data ?? []) as { day: string; minutes: number }[];
+  const kcalByDay = new Map<string, number>();
+  for (const e of (monthFoodRes.data ?? []) as { day: string; kcal: number }[]) kcalByDay.set(e.day, (kcalByDay.get(e.day) ?? 0) + Number(e.kcal));
+  const sleepFood = sleepFoodNote(nights.map((n) => ({ minutes: n.minutes, kcal: kcalByDay.get(n.day) ?? 0 })));
+  const weekNights = nights.filter((n) => n.day >= weekStart);
+  const sleepAvg = weekNights.length ? Math.round(weekNights.reduce((a, n) => a + n.minutes, 0) / weekNights.length) : null;
+  const dailyRows = (dailyRes.data ?? []) as { id: number; day: string }[];
+  const dailyDone = dailyRows.find((r) => r.day === now);
+  const dailyDays = dailyStreak(dailyRows.map((r) => r.day), now, shiftDay);
   // Шаги приходят с часов; карточка появляется, когда есть хоть одна запись за неделю.
   const stepDays = stepsByDay((stepsRes.data ?? []) as { day: string; steps: number }[], Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i)));
   const stepsToday = stepDays[stepDays.length - 1]?.steps ?? 0;
@@ -154,6 +172,25 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       {isToday && !CLIPS.has("water") && <Drink />}
       {isToday && <Celebrate id={`water:${day}`} active={water >= goal} label="Норма воды выпита!" />}
       {isToday && <Celebrate id={`kcal:${day}`} active={eaten >= final.kcal * 0.93 && eaten <= final.kcal * 1.07} label="Калории в норме!" />}
+
+      {isToday && <PushHint />}
+
+      {isToday && dailyTitle && (
+        <section className="card daily flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold text-accent">Моя ежедневная</h2>
+            <p className="text-sm">{dailyTitle} · {dailyDays > 0 ? `${dailyDays} ${daysWord(dailyDays)} подряд` : "серия не начата"}</p>
+          </div>
+          {dailyDone ? (
+            <Link href={`/workouts/${dailyDone.id}`} className="shrink-0 rounded-xl border border-accent px-4 py-2.5 text-sm font-semibold text-accent">Сделана ✓</Link>
+          ) : (
+            <form action={startProgramDay} className="shrink-0">
+              <input type="hidden" name="slug" value={DAILY_SLUG} /><input type="hidden" name="day" value="0" />
+              <button className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Начать</button>
+            </form>
+          )}
+        </section>
+      )}
 
       <section className="card rise-2">
         <div className="flex items-center gap-3">
@@ -281,6 +318,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <section className="card">
           <h2 className="font-semibold">Неделя</h2>
           <p className="mt-1 text-sm">{week.verdict}</p>
+          {(sleepAvg != null || sleepFood) && (
+            <p className="mt-1 text-sm text-muted">
+              {sleepAvg != null ? `Сон в среднем ${formatSleep(sleepAvg)} за ночь. ` : ""}{sleepFood ?? ""}
+            </p>
+          )}
           <ol className="relative mt-3 flex h-20 items-end gap-1.5" aria-label="Калории по дням за 7 дней">
             <span aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted/60" style={{ bottom: `${(final.kcal / weekMax) * 100}%` }} />
             {weekDays.map((d) => (
@@ -345,6 +387,15 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                         <button aria-label={`Удалить: ${e.title}`} className="grid size-9 place-items-center rounded-full text-xl text-muted">×</button>
                       </form>
                     </div>
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs text-muted">Перенести в другой приём пищи</summary>
+                      <form action={moveEntry} className="mt-1.5 flex flex-wrap gap-1.5">
+                        <input type="hidden" name="id" value={e.id} />
+                        {MEAL_KEYS.filter((m) => m !== meal).map((m) => (
+                          <button key={m} name="meal" value={m} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium text-accent">{MEALS[m]}</button>
+                        ))}
+                      </form>
+                    </details>
                   </li>
                 ))}
               </ul>
