@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getProfile, toBody } from "@/lib/profile";
 import { signOut } from "@/app/login/actions";
 import { ProfileForm } from "./form";
@@ -64,6 +65,13 @@ export default async function ProfilePage() {
           lastUsed={used ? `${formatDay(used.day)}, ${used.time}` : null}
           lastResult={(importKey?.last_result as string | null) ?? null}
         />
+      )}
+
+      {!isNew && (
+        <Link href="/report" className="card flex items-center justify-between gap-3">
+          <span><span className="block font-semibold">Отчёт и данные</span><span className="block text-sm text-muted">PDF для врача и все записи в Excel</span></span>
+          <span aria-hidden className="text-xl text-muted">›</span>
+        </Link>
       )}
 
       {!isNew && <ThemeSwitch />}
