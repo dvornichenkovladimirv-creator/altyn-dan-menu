@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getProfile, toBody } from "@/lib/profile";
-import { signOut } from "@/app/login/actions";
+import { SignOut } from "./sign-out";
 import { ProfileForm } from "./form";
 import { ThemeSwitch } from "./theme";
 import { Reminders, type ReminderSettings } from "./reminders";
@@ -76,9 +76,7 @@ export default async function ProfilePage() {
 
       {!isNew && <ThemeSwitch />}
 
-      <form action={signOut}>
-        <button className="w-full py-3 text-sm font-semibold text-muted">Выйти</button>
-      </form>
+      <SignOut />
     </div>
   );
 }

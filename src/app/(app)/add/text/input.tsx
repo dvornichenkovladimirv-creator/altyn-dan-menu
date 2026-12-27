@@ -11,8 +11,8 @@ type Recognition = {
 type Ctor = new () => Recognition;
 
 // Поле описания еды с диктовкой. Диктовка — встроенная в браузер, есть не везде: без неё остаётся ввод текстом.
-export function TextInput({ busy, again, onSubmit }: { busy: boolean; again: boolean; onSubmit: (text: string) => void }) {
-  const [text, setText] = useState("");
+export function TextInput({ busy, again, initial = "", onSubmit }: { busy: boolean; again: boolean; initial?: string; onSubmit: (text: string) => void }) {
+  const [text, setText] = useState(initial);
   const [canDictate, setCanDictate] = useState(false);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");

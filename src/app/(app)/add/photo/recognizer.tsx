@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { recognizePhoto, recognizeText, savePhotoItems } from "./actions";
 import { TextInput } from "../text/input";
+import { dropNote } from "@/lib/outbox";
 import type { PhotoItem } from "@/lib/vision";
 import { MEALS, MEAL_KEYS, fmt, type Meal } from "@/lib/meals";
 
@@ -38,7 +39,7 @@ async function shrink(file: File): Promise<string> {
 }
 
 // Один экран для двух способов: фото тарелки или описание словами. Проверка и сохранение общие.
-export function Recognizer({ day, meal: initialMeal, mode = "photo" }: { day: string; meal: Meal; mode?: Mode }) {
+export function Recognizer({ day, meal: initialMeal, mode = "photo", initialText, noteId }: { day: string; meal: Meal; mode?: Mode; initialText?: string; noteId?: string }) {
   const [described, setDescribed] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -111,11 +112,17 @@ export function Recognizer({ day, meal: initialMeal, mode = "photo" }: { day: st
   function save() {
     if (!rows) return;
     startSave(async () => {
-      const result = await savePhotoItems({
-        day, meal,
-        items: rows.map((r) => ({ name: r.name, grams: grams(r), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs })),
-      });
-      if (result?.error) setMessage(result.error);
+      try {
+        const result = await savePhotoItems({
+          day, meal,
+          items: rows.map((r) => ({ name: r.name, grams: grams(r), kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs })),
+        });
+        if (result?.error) setMessage(result.error);
+      } catch (e) {
+        // Успешное сохранение заканчивается переходом на главный экран: заметка «без сети» больше не нужна.
+        if (noteId && String((e as { digest?: string }).digest).startsWith("NEXT_REDIRECT")) dropNote(noteId);
+        throw e;
+      }
     });
   }
 
@@ -126,7 +133,7 @@ export function Recognizer({ day, meal: initialMeal, mode = "photo" }: { day: st
         <img src={preview} alt="Фото еды" className="aspect-[4/3] w-full rounded-2xl object-cover" />
       )}
 
-      {mode === "text" && <TextInput busy={recognizing} onSubmit={onText} again={rows !== null} />}
+      {mode === "text" && <TextInput busy={recognizing} onSubmit={onText} again={rows !== null} initial={initialText} />}
 
       {mode === "photo" && <label className={`btn cursor-pointer ${rows ? "!bg-surface !text-accent border border-line" : ""} ${recognizing ? "pointer-events-none opacity-60" : ""}`}>
         {recognizing ? "Распознаём…" : preview ? "Сделать другое фото" : "Сфотографировать еду"}
