@@ -1,7 +1,9 @@
 // Записи, которые можно сделать без сети: подход и вода. Проверка общая для телефона и сервера.
 export type SetData = { we: number; reps: number | null; weight_kg: number | null; minutes: number | null; distance_km: number | null };
 export type WaterData = { day: string; ml: number };
-export type Op = { id: string; kind: "set"; data: SetData } | { id: string; kind: "water"; data: WaterData };
+// Подход ежедневной тренировки: item — номер упражнения в программе, тренировку на этот день создаёт сервер.
+export type DailyData = { day: string; item: number; reps: number; weight_kg: number };
+export type Op = { id: string; kind: "set"; data: SetData } | { id: string; kind: "water"; data: WaterData } | { id: string; kind: "daily"; data: DailyData };
 
 export const MAX_OPS = 100; // за одну отправку
 
@@ -28,6 +30,13 @@ export function checkSet(we: unknown, cardio: boolean, f: { reps?: unknown; weig
   return { data: { we: id, reps, weight_kg: weight ?? 0, minutes: null, distance_km: null } };
 }
 
+export function checkDaily(day: unknown, item: unknown, f: { reps?: unknown; weight_kg?: unknown }): { data: DailyData } | { error: string } {
+  if (typeof day !== "string" || !DAY.test(day) || !Number.isInteger(item) || (item as number) < 0) return { error: "Упражнение не найдено" };
+  const r = checkSet(1, false, f);
+  return "error" in r ? r : { data: { day, item: item as number, reps: r.data.reps!, weight_kg: r.data.weight_kg! } };
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // Приводит присланное к известному виду; чужие поля отбрасываются. null — запись негодная.
@@ -38,9 +47,13 @@ export function cleanOp(raw: unknown): Op | null {
     const r = checkSet(o.data.we, o.data.reps == null, o.data);
     return "data" in r ? { id: o.id, kind: "set", data: r.data } : null;
   }
+  if (o.kind === "daily") {
+    const r = checkDaily(o.data.day, o.data.item, o.data);
+    return "data" in r ? { id: o.id, kind: "daily", data: r.data } : null;
+  }
   if (o.kind === "water") {
     const { day, ml } = o.data;
-    return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && [250, 500, -250].includes(ml as number) ? { id: o.id, kind: "water", data: { day, ml: ml as number } } : null;
+    return typeof day === "string" && DAY.test(day) && [250, 500, -250].includes(ml as number) ? { id: o.id, kind: "water", data: { day, ml: ml as number } } : null;
   }
   return null;
 }

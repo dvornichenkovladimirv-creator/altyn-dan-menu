@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { authenticate, type AuthState } from "./actions";
 
 const initial: AuthState = {};
 
+// Регистрации здесь нет намеренно: приложение личное, новые аккаунты закрыты и в базе.
 export default function LoginPage() {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [state, action, pending] = useActionState(authenticate, initial);
 
   return (
@@ -15,7 +15,6 @@ export default function LoginPage() {
       <p className="mt-2 text-muted">Питание, вес, тренировки, замеры и анализы в одном месте.</p>
 
       <form action={action} className="mt-8 space-y-4">
-        <input type="hidden" name="mode" value={mode} />
         <div>
           <label className="label" htmlFor="email">Почта</label>
           <input id="email" name="email" type="email" autoComplete="email" required
@@ -23,22 +22,13 @@ export default function LoginPage() {
         </div>
         <div>
           <label className="label" htmlFor="password">Пароль</label>
-          <input id="password" name="password" type="password" required minLength={mode === "signup" ? 8 : undefined}
-            autoComplete={mode === "signup" ? "new-password" : "current-password"} className="field" />
+          <input id="password" name="password" type="password" required autoComplete="current-password" className="field" />
         </div>
 
         {state.error && <p role="alert" className="text-sm text-protein">{state.error}</p>}
-        {state.notice && <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">{state.notice}</p>}
 
-        <button className="btn" disabled={pending}>
-          {pending ? "Подождите…" : mode === "signin" ? "Войти" : "Создать аккаунт"}
-        </button>
+        <button className="btn" disabled={pending}>{pending ? "Подождите…" : "Войти"}</button>
       </form>
-
-      <button type="button" className="mt-5 text-sm font-medium text-accent"
-        onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
-        {mode === "signin" ? "Нет аккаунта? Создать" : "Уже есть аккаунт? Войти"}
-      </button>
     </main>
   );
 }

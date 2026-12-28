@@ -1,22 +1,33 @@
 "use client";
 
 import { useActionState, useState, type FormEvent } from "react";
-import { checkSet } from "@/lib/ops";
+import { checkDaily, checkSet } from "@/lib/ops";
+import { today } from "@/lib/dates";
 import { addOp, useOps } from "@/lib/outbox";
 import { formatSet } from "@/lib/training";
 import { addExercise, createExercise, updateWorkout, type WorkoutState } from "../actions";
 
+const FULL = "Телефон не дал сохранить запись: освободите память.";
+
 // Подход сразу появляется в списке и лежит в очереди на телефоне, пока его не примет сервер.
-export function SetForm({ weId, kind, last, done }: { weId: number; kind: "strength" | "cardio"; last: { a: string; b: string }; done: number }) {
+// item — номер упражнения ежедневной тренировки вместо weId: самой тренировки на сегодня ещё может не быть.
+export function SetForm({ weId = 0, item, kind, last, done }: { weId?: number; item?: number; kind: "strength" | "cardio"; last: { a: string; b: string }; done: number }) {
   const [error, setError] = useState("");
-  const waiting = useOps().flatMap((o) => (o.kind === "set" && o.data.we === weId ? [o] : []));
+  const waiting = useOps().flatMap((o) => (item == null ? o.kind === "set" && o.data.we === weId : o.kind === "daily" && o.data.item === item && o.data.day === today())
+    ? [{ id: o.id, set: { reps: null, weight_kg: null, minutes: null, distance_km: null, ...o.data } }] : []);
   const cardio = kind === "cardio";
   const fields = cardio ? [["minutes", "мин", last.a], ["distance_km", "км", last.b]] : [["weight_kg", "кг", last.a], ["reps", "повт.", last.b]];
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const r = checkSet(weId, cardio, Object.fromEntries(new FormData(e.currentTarget)));
+    const values = Object.fromEntries(new FormData(e.currentTarget));
+    if (item != null) {
+      const d = checkDaily(today(), item, values);
+      if ("error" in d) return setError(d.error);
+      return setError(addOp({ kind: "daily", data: d.data }) ? "" : FULL);
+    }
+    const r = checkSet(weId, cardio, values);
     if ("error" in r) return setError(r.error);
-    setError(addOp({ kind: "set", data: r.data }) ? "" : "Телефон не дал сохранить запись: освободите память.");
+    setError(addOp({ kind: "set", data: r.data }) ? "" : FULL);
   }
   return (
     <>
@@ -24,7 +35,7 @@ export function SetForm({ weId, kind, last, done }: { weId: number; kind: "stren
         <ol className={`divide-y divide-line ${done ? "border-t border-line" : "mt-2"}`} start={done + 1}>
           {waiting.map((o, i) => (
             <li key={o.id} className="flex items-center justify-between py-1.5">
-              <span><span className="mr-3 inline-block w-5 text-sm text-muted">{done + i + 1}</span><b className="tabular-nums">{formatSet(o.data)}</b></span>
+              <span><span className="mr-3 inline-block w-5 text-sm text-muted">{done + i + 1}</span><b className="tabular-nums">{formatSet(o.set)}</b></span>
               <span className="text-xs text-muted">отправляется…</span>
             </li>
           ))}

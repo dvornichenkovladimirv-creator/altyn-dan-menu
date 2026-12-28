@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { dropOps, flush, useOnline, useOps } from "@/lib/outbox";
 
 // Экраны, которые нужны без сети. Их свежую копию держит сервис-воркер.
-const KEEP = /^\/(workouts(\/\d+)?)?$/;
+const KEEP = /^\/(workouts(\/(\d+|daily))?)?$/;
 
 // Работа без сети: отправка очереди, копии экранов, полоса состояния и защита остальных форм.
 export function Offline() {
@@ -54,7 +54,7 @@ export function Offline() {
       try {
         await navigator.serviceWorker.register("/sw.js");
         const reg = await navigator.serviceWorker.ready;
-        const urls = ["/", "/workouts", path].filter((u, i, a) => KEEP.test(u) && a.indexOf(u) === i);
+        const urls = ["/", "/workouts", "/workouts/daily", path].filter((u, i, a) => KEEP.test(u) && a.indexOf(u) === i);
         reg.active?.postMessage({ type: "keep", urls, now: KEEP.test(path) ? path : "/", all: changed.current });
         changed.current = false;
       } catch {}

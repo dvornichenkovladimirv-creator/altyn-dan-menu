@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isDay, today } from "@/lib/dates";
-import { findProgram } from "@/lib/programs";
+import { DAILY_SLUG, findProgram } from "@/lib/programs";
 
 export type WorkoutState = { error?: string };
 
@@ -87,6 +87,7 @@ export async function deleteSet(formData: FormData) {
   const supabase = await createClient();
   await supabase.from("workout_sets").delete().eq("id", id(formData.get("id")));
   revalidatePath(`/workouts/${id(formData.get("workout_id"))}`);
+  revalidatePath("/workouts/daily");
 }
 
 // Создаёт сегодняшнюю тренировку из дня готовой программы: упражнения и план по каждому.
@@ -94,6 +95,7 @@ export async function startProgramDay(formData: FormData) {
   const program = findProgram(String(formData.get("slug") ?? ""));
   const day = program?.days[Number(formData.get("day")) || 0];
   if (!program || !day) return;
+  if (program.slug === DAILY_SLUG) redirect("/workouts/daily"); // создастся с первым подходом
   const supabase = await createClient();
   const names = [...new Set(day.items.map((i) => i.exercise))];
   const { data: found } = await supabase.from("exercises").select("id,name").is("owner_id", null).in("name", names);

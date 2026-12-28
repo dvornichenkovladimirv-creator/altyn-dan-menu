@@ -17,7 +17,6 @@ import { FoodNotes } from "@/components/food-notes";
 import { PushHint } from "@/components/push-hint";
 import { EnergyHint } from "@/components/energy-hint";
 import { DAILY_SLUG, PROGRAMS, dailyStreak } from "@/lib/programs";
-import { startProgramDay } from "./workouts/actions";
 import { STEP_GOAL, stepsByDay, stepsNote } from "@/lib/steps";
 import { almaty, formatSleep, hhmm, isFreshBedtime, verdict as sleepVerdict } from "@/lib/sleep";
 import { SleepForm } from "@/components/sleep-form";
@@ -199,12 +198,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <p className="text-sm">{dailyTitle} · {dailyDays > 0 ? `${dailyDays} ${daysWord(dailyDays)} подряд` : "серия не начата"}</p>
           </div>
           {dailyDone ? (
-            <Link href={`/workouts/${dailyDone.id}`} className="shrink-0 rounded-xl border border-accent px-4 py-2.5 text-sm font-semibold text-accent">Сделана ✓</Link>
+            <Link href="/workouts/daily" className="shrink-0 rounded-xl border border-accent px-4 py-2.5 text-sm font-semibold text-accent">Открыть ✓</Link>
           ) : (
-            <form action={startProgramDay} className="shrink-0">
-              <input type="hidden" name="slug" value={DAILY_SLUG} /><input type="hidden" name="day" value="0" />
-              <button className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Начать</button>
-            </form>
+            <Link href="/workouts/daily" className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Начать</Link>
           )}
         </section>
       )}
