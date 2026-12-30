@@ -5,7 +5,7 @@ import { applyRealNorm } from "./actions";
 
 // Норма калорий по факту: что показал дневник вместе с весами, и кнопка принять это число.
 export function EnergyCard({ view }: { view: EnergyView }) {
-  const { energy, formula, suggested, current } = view;
+  const { energy, formula, suggested, current, goal } = view;
   return (
     <section id="energy" className="card space-y-3">
       <div>
@@ -41,6 +41,7 @@ export function EnergyCard({ view }: { view: EnergyView }) {
             <p className="text-sm text-accent">Ваша норма {fmt(current)} ккал уже соответствует этим данным.</p>
           ) : (
             <form action={applyRealNorm}>
+              {goal?.kcal != null && <p className="mb-2 text-sm">{goal.state === "done" ? "Цель достигнута, поэтому норма — для удержания веса." : "Норма рассчитана так, чтобы успеть к сроку вашей цели."}</p>}
               <button className="btn">Поставить норму {fmt(suggested)} ккал</button>
               <p className="mt-1.5 text-xs text-muted">Сейчас {fmt(current)} ккал. Число запишется в поле «Калории» вручную — очистите его в профиле, чтобы вернуться к формуле.</p>
             </form>

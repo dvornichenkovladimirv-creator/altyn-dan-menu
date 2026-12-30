@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkpoints, earliestDay, goalStatus, plannedKg } from "./goal.ts";
+import { checkpoints, earliestDay, goalKcal, goalStatus, plannedKg } from "./goal.ts";
 
 const plan = { startDay: "2026-12-27", startKg: 90, targetDay: "2027-03-07", targetKg: 85 }; // 70 дней, −0,5 кг в неделю
 
@@ -42,4 +42,20 @@ test("контрольные точки", () => {
   assert.deepEqual(list.map((c) => c.result), ["hit", "miss", "next", "future", "future"]);
   assert.equal(list[4].kg, 85);
   assert.equal(checkpoints(plan, [], "2027-01-30")[0].result, "unknown");
+});
+
+test("норма под срок: отстаём — меньше, опережаем — больше, цель взята — удержание", () => {
+  const mid = "2027-01-31";
+  const on = goalKcal(plan, 87.5, mid, 2750, "male"), behind = goalKcal(plan, 88.5, mid, 2750, "male"), ahead = goalKcal(plan, 86.5, mid, 2750, "male");
+  assert.deepEqual([on.kcal, behind.kcal, ahead.kcal], [2200, 1980, 2420]);
+  assert.deepEqual([on.state, behind.state, ahead.state], ["on", "behind", "ahead"]);
+  assert.equal(goalKcal(plan, 84.9, mid, 2750, "male").kcal, 2750);
+});
+
+test("нереальный срок и голодная норма не предлагаются", () => {
+  const mid = "2027-01-31";
+  assert.deepEqual(goalKcal(plan, 89.9, mid, 2750, "male"), { state: "behind", gapKg: 2.4, kcal: null, low: false });
+  assert.equal(goalKcal(plan, 86, "2027-03-08", 2750, "male").kcal, null);
+  const low = goalKcal(plan, 88.5, mid, 2100, "male"); // 2100 − 770 меньше 1500
+  assert.equal(low.kcal, null); assert.equal(low.low, true);
 });

@@ -1,5 +1,6 @@
 // Цель по весу со сроком: ровный график от старта до даты и сравнение с ним сглаженного веса.
 import type { WeightPoint } from "./weight.ts";
+import { kcalForRate, type Sex } from "./nutrition.ts";
 
 export type GoalPlan = { startDay: string; startKg: number; targetDay: string; targetKg: number };
 
@@ -69,3 +70,17 @@ export function checkpoints(p: GoalPlan, smooth: WeightPoint[], today: string): 
     return { day, kg, result: (down ? near.kg <= kg + 0.2 : near.kg >= kg - 0.2) ? "hit" : "miss" };
   });
 }
+
+export type GoalKcal = { state: GoalStatus["state"]; gapKg: number; kcal: number | null; low: boolean };
+
+// Норма калорий, при которой цель будет достигнута в срок; после достижения — для удержания веса.
+// kcal = null, если срок нереален; low — вышло бы ниже безопасного минимума.
+export function goalKcal(p: GoalPlan, currentKg: number, today: string, tdee: number, sex: Sex): GoalKcal {
+  const s = goalStatus(p, currentKg, today);
+  const possible = s.state !== "late" && !s.tooFast;
+  const kcal = possible ? kcalForRate(tdee, s.state === "done" ? 0 : s.needPerWeek, sex) : null;
+  return { state: s.state, gapKg: s.gapKg, kcal, low: possible && kcal == null };
+}
+
+// Меньшую разницу с текущей нормой не предлагаем: она в пределах погрешности дневника.
+export const NORM_STEP = 75;
