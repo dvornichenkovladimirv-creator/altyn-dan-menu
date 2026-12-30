@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ACTIVITY, GOAL, ageOn } from "@/lib/nutrition";
 import { getProfile } from "@/lib/profile";
-import { loadEnergy } from "@/lib/energy-data";
+import { loadEnergy, type EnergyView } from "@/lib/energy-data";
 
 export type ProfileState = { error?: string; values?: Record<string, string> };
 
@@ -74,11 +74,20 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
 
 // Принять норму по факту. Число считается заново на сервере, из формы не берётся.
 export async function applyRealNorm() {
+  await applyNorm((view) => view.suggested);
+}
+
+// Принять норму под цель со сроком.
+export async function applyGoalNorm() {
+  await applyNorm((view) => view.goal?.kcal ?? null);
+}
+
+async function applyNorm(pick: (view: EnergyView) => number | null) {
   const { profile } = await getProfile();
-  const view = await loadEnergy(profile);
-  if (!profile || view?.suggested == null) return;
+  const view = await loadEnergy(profile), kcal = view && pick(view);
+  if (!profile || kcal == null) return;
   const supabase = await createClient();
-  await supabase.from("profiles").update({ kcal_override: view.suggested, updated_at: new Date().toISOString() }).eq("id", profile.id);
+  await supabase.from("profiles").update({ kcal_override: kcal, updated_at: new Date().toISOString() }).eq("id", profile.id);
   revalidatePath("/", "layout");
 }
 

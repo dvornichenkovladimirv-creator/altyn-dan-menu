@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { getProfile, toBody } from "@/lib/profile";
+import { getProfile, goalPlan } from "@/lib/profile";
 import { loadEnergy } from "@/lib/energy-data";
-import { kcalForRate } from "@/lib/nutrition";
 import { GoalCard } from "./goal";
 import { formatDay, shiftDay, today } from "@/lib/dates";
 import { changeOver, trend, weeklyRate, weeksToTarget } from "@/lib/weight";
@@ -38,12 +37,8 @@ export default async function BodyPage() {
   const targetKg = target != null ? Number(target) : null;
   const rate = weeklyRate(points);
   const weeks = last && targetKg != null ? weeksToTarget(smooth[smooth.length - 1], targetKg, rate) : null;
-  const plan = targetKg != null && profile?.target_date && profile.goal_start_day && profile.goal_start_kg != null
-    ? { startDay: profile.goal_start_day, startKg: Number(profile.goal_start_kg), targetDay: profile.target_date, targetKg } : null;
-  // Калории под нужный темп считаем от расхода по факту, а пока его нет — от формулы.
+  const plan = goalPlan(profile);
   const energy = plan ? await loadEnergy(profile) : null;
-  const tdee = energy ? (energy.energy.status === "ready" ? energy.energy.tdee : energy.formula) : null;
-  const sex = toBody(profile)?.sex;
   const week = changeOver(points, 7), month = changeOver(points, 30);
 
   const rows = (measures.data ?? []) as Measure[];
@@ -102,8 +97,7 @@ export default async function BodyPage() {
       </section>
 
       {plan && last && (
-        <GoalCard plan={plan} today={now} smooth={points.map((p, i) => ({ day: p.day, kg: smooth[i] }))} norm={energy?.current ?? null}
-          needKcal={tdee != null && sex ? (rate) => kcalForRate(tdee, rate, sex) : null} />
+        <GoalCard plan={plan} today={now} smooth={points.map((p, i) => ({ day: p.day, kg: smooth[i] }))} energy={energy} />
       )}
 
       {points.length > 0 && (
