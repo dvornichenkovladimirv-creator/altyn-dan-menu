@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { removeSubscription, saveReminders, saveSubscription, sendTestPush } from "./actions";
 
-export type ReminderSettings = { water_enabled: boolean; water_from: number; water_to: number; water_step: number; weight_enabled: boolean; weight_hour: number; sleep_enabled: boolean; sleep_hour: number; workout_enabled: boolean; workout_hour: number; weekly_enabled: boolean; weekly_hour: number };
+export type ReminderSettings = { water_enabled: boolean; water_from: number; water_to: number; water_step: number; weight_enabled: boolean; weight_hour: number; sleep_enabled: boolean; sleep_hour: number; workout_enabled: boolean; workout_hour: number; weekly_enabled: boolean; weekly_hour: number; supp_enabled: boolean; supp_morning: number; supp_day: number; supp_evening: number };
 
 const keyBytes = (base64url: string) => {
   const raw = atob(base64url.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(base64url.length / 4) * 4, "="));
@@ -76,7 +76,7 @@ export function Reminders({ publicKey, settings }: { publicKey: string | null; s
     <section className="card space-y-3">
       <div>
         <h2 className="font-semibold">Напоминания</h2>
-        <p className="text-sm text-muted">Вода, взвешивание, сон и тренировка. Приходят на телефон как обычные уведомления, даже когда приложение закрыто. Время — по Алматы.</p>
+        <p className="text-sm text-muted">Вода, витамины, взвешивание, сон и тренировка. Приходят на телефон как обычные уведомления, даже когда приложение закрыто. Время — по Алматы.</p>
       </div>
 
       {!supported ? (
@@ -112,6 +112,19 @@ export function Reminders({ publicKey, settings }: { publicKey: string | null; s
           </label>
         </div>
         <p className="text-xs text-muted">Если дневная норма воды уже выпита, напоминание не придёт.</p>
+
+        <label className="flex items-center justify-between gap-3">
+          <span className="font-medium">Витамины</span>
+          <input type="checkbox" name="supp_enabled" defaultChecked={settings.supp_enabled} className="size-5 accent-(--accent)" />
+        </label>
+        <div className="grid grid-cols-3 gap-2">
+          {([["supp_morning", "утро"], ["supp_day", "день"], ["supp_evening", "вечер"]] as const).map(([name, label]) => (
+            <label key={name} className="text-xs text-muted">{label}
+              <select name={name} defaultValue={settings[name]} className={select}>{HOURS.map((h) => <option key={h} value={h}>{hh(h)}</option>)}</select>
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-muted">Придёт, только если в это время в списке есть непринятое.</p>
 
         <label className="flex items-center justify-between gap-3">
           <span className="font-medium">Взвешивание</span>

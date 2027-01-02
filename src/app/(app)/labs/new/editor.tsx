@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { recognizeReport, saveReport } from "../actions";
 import type { LabRow } from "@/lib/lab-vision";
+import { pdfToDataUrl, photoToDataUrl } from "@/lib/read-photo";
 
 type Row = LabRow & { key: number };
 const empty = (key: number): Row => ({ key, name: "", value: "", unit: "", ref_low: "", ref_high: "", ref_text: "" });
@@ -13,27 +14,6 @@ const MESSAGES: Record<string, string> = {
   busy: "Сервис распознавания сейчас перегружен. Попробуйте через минуту или внесите данные вручную.",
   failed: "Не получилось распознать файл. Попробуйте ещё раз или внесите данные вручную.",
 };
-
-function readAsDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
-// Фото уменьшаем до 2000 px по длинной стороне: мелкий текст бланка должен остаться читаемым.
-async function prepare(file: File): Promise<string | null> {
-  if (file.type === "application/pdf") return file.size <= 2_800_000 ? readAsDataUrl(file) : null;
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.85);
-}
 
 export function LabEditor({ today }: { today: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -50,7 +30,7 @@ export function LabEditor({ today }: { today: string }) {
     setMessage("");
     startRecognize(async () => {
       let dataUrl: string | null;
-      try { dataUrl = await prepare(file); } catch { setMessage("Не удалось прочитать файл. Выберите фото или PDF."); return; }
+      try { dataUrl = await (file.type === "application/pdf" ? pdfToDataUrl(file) : photoToDataUrl(file)); } catch { setMessage("Не удалось прочитать файл. Выберите фото или PDF."); return; }
       if (!dataUrl) { setMessage("PDF больше 2,8 МБ. Сфотографируйте страницы по одной или внесите данные вручную."); return; }
       const result = await recognizeReport(dataUrl);
       if (result.status === "ok") {
