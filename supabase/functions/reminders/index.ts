@@ -58,7 +58,7 @@ async function weeklyNote(user: string, day: string): Promise<Note | null> {
     db.from("diary_entries").select("day,kcal").eq("user_id", user).gte("day", weekStart).lte("day", day),
     db.from("weight_entries").select("day,kg").eq("user_id", user).gte("day", shift(-13)).lte("day", day),
     db.from("sleep_entries").select("minutes").eq("user_id", user).gte("day", weekStart).lte("day", day),
-    db.from("workouts").select("id", { count: "exact", head: true }).eq("user_id", user).gte("day", weekStart).lte("day", day),
+    db.from("workouts").select("id,workout_exercises!inner(workout_sets!inner(id))", { count: "exact", head: true }).eq("user_id", user).gte("day", weekStart).lte("day", day),
   ]);
   const kcal = new Map<string, number>();
   // Сегодня ещё не закончилось — в среднее его не берём.
@@ -89,7 +89,7 @@ async function runHourly() {
     db.from("water_days").select("user_id,ml").eq("day", day).in("user_id", users),
     db.from("weight_entries").select("user_id").eq("day", day).in("user_id", users),
     db.from("sleep_entries").select("user_id").eq("day", day).in("user_id", users),
-    db.from("workouts").select("user_id").eq("day", day).in("user_id", users),
+    db.from("workouts").select("user_id,workout_exercises!inner(workout_sets!inner(id))").eq("day", day).in("user_id", users),
   ]);
 
   let sent = 0, failed = 0;
@@ -113,9 +113,9 @@ async function runHourly() {
     if (s.sleep_enabled && hour === s.weight_hour && !(slept ?? []).some((w) => w.user_id === user)) {
       notes.push({ title: "Как спалось?", body: "Запишите сон этой ночью — два касания", url: "/", tag: "sleep-log" });
     }
-    // Ежедневная тренировка: напоминаем, только если за сегодня нет ни одной.
+    // Ежедневная тренировка: напоминаем, только если за сегодня нет ни одного подхода.
     if (s.workout_enabled && hour === s.workout_hour && !(trained ?? []).some((w) => w.user_id === user)) {
-      notes.push({ title: "Тренировка ждёт", body: "Ежедневная на площадке ещё не сделана — начать можно в одно касание", url: "/workouts", tag: "workout" });
+      notes.push({ title: "Тренировка ждёт", body: "Сегодня её ещё не было — начать можно в одно касание", url: "/workouts", tag: "workout" });
     }
     if (s.weekly_enabled && now.getUTCDay() === 0 && hour === s.weekly_hour) {
       const note = await weeklyNote(user, day);

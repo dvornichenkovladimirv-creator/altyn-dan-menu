@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDay, shiftDay, today } from "@/lib/dates";
 import { volume, type SetRow } from "@/lib/training";
 import { createWorkout, repeatWorkout } from "./actions";
-import { DAILY_SLUG, PROGRAMS, dailyStreak } from "@/lib/programs";
+import { DAILY_SLUG, PROGRAMS, STREAK_TITLES, SWAP_SLUG, dailyStreak, findProgram, isSwapDay } from "@/lib/programs";
+import { DailyAction } from "@/components/daily-action";
 import { daysWord } from "@/lib/habits";
 import { Hero } from "@/components/hero";
 import { AvatarCard } from "@/components/avatar-card";
@@ -17,13 +18,15 @@ export default async function WorkoutsPage() {
     .order("day", { ascending: false }).order("id", { ascending: false }).limit(60);
   const rows = (data ?? []) as unknown as Row[];
   const now = today();
+  // Сделанной считаем тренировку хотя бы с одним подходом.
+  const done = rows.filter((r) => r.workout_exercises.some((e) => e.workout_sets.length));
   const weekAgo = shiftDay(now, -6), monthAgo = shiftDay(now, -29);
-  const week = rows.filter((r) => r.day >= weekAgo).length, month = rows.filter((r) => r.day >= monthAgo).length;
+  const week = done.filter((r) => r.day >= weekAgo).length, month = done.filter((r) => r.day >= monthAgo).length;
 
   // Ежедневная тренировка: отдельный блок с серией и кнопкой запуска в одно касание.
-  const daily = PROGRAMS.find((p) => p.slug === DAILY_SLUG);
+  const swap = isSwapDay(now), daily = findProgram(swap ? SWAP_SLUG : DAILY_SLUG);
   const dailyDay = daily?.days[0];
-  const dailyRows = dailyDay ? rows.filter((r) => r.title === dailyDay.title) : [];
+  const dailyRows = done.filter((r) => STREAK_TITLES.includes(r.title));
   const doneToday = dailyRows.find((r) => r.day === now);
   const streak = dailyStreak(dailyRows.map((r) => r.day), now, shiftDay);
 
@@ -35,7 +38,7 @@ export default async function WorkoutsPage() {
       {daily && dailyDay && (
         <section className="card daily">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-semibold text-accent">Моя ежедневная</h2>
+            <h2 className="font-semibold text-accent">{swap ? "Сегодня вместо ежедневной" : "Моя ежедневная"}</h2>
             <p className="text-sm font-semibold">{streak > 0 ? `${streak} ${daysWord(streak)} подряд` : "серия не начата"}</p>
           </div>
           <p className="display mt-1 text-lg">{daily.title}</p>
@@ -47,11 +50,8 @@ export default async function WorkoutsPage() {
               </li>
             ))}
           </ol>
-          {doneToday ? (
-            <Link href="/workouts/daily" className="btn mt-3 !bg-surface !text-accent border border-accent !shadow-none">Сегодня начата — открыть</Link>
-          ) : (
-            <Link href="/workouts/daily" className="btn mt-3">Начать сегодняшнюю</Link>
-          )}
+          <div className="mt-3"><DailyAction done={doneToday} swap={swap} className="btn" /></div>
+          {swap && !doneToday && <Link href="/workouts/daily" className="mt-2 block text-center text-sm font-semibold text-accent">Сделать обычную ежедневную</Link>}
         </section>
       )}
 

@@ -70,3 +70,10 @@ test("повторы из плана для заполнения формы", as
   assert.equal(planReps("10 на ногу"), 10);
   for (const p of ["30 с", "5 мин разминка", "3 × 8–10", "максимум", null]) assert.equal(planReps(p), null);
 });
+
+test("замена ежедневной: среда и суббота, обе тренировки идут в серию", async () => {
+  const { isSwapDay, STREAK_TITLES } = await import("./programs.ts");
+  const week = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"]; // пн–вс
+  assert.deepEqual(week.map(isSwapDay), [false, false, true, false, false, true, false]);
+  assert.deepEqual(STREAK_TITLES, ["Тренировка на площадке", "Площадка за 20 минут"]);
+});

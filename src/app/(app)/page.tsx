@@ -16,7 +16,8 @@ import { WaterCard } from "@/components/water-card";
 import { FoodNotes } from "@/components/food-notes";
 import { PushHint } from "@/components/push-hint";
 import { EnergyHint } from "@/components/energy-hint";
-import { DAILY_SLUG, PROGRAMS, dailyStreak } from "@/lib/programs";
+import { DAILY_SLUG, STREAK_TITLES, SWAP_SLUG, dailyStreak, findProgram, isSwapDay } from "@/lib/programs";
+import { DailyAction } from "@/components/daily-action";
 import { STEP_GOAL, stepsByDay, stepsNote } from "@/lib/steps";
 import { almaty, formatSleep, hhmm, isFreshBedtime, verdict as sleepVerdict } from "@/lib/sleep";
 import { SleepForm } from "@/components/sleep-form";
@@ -55,7 +56,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const supabase = await createClient();
   const weekStart = shiftDay(now, -6);
-  const dailyTitle = PROGRAMS.find((p) => p.slug === DAILY_SLUG)?.days[0]?.title ?? null;
+  const swap = isSwapDay(now), dailyTitle = findProgram(swap ? SWAP_SLUG : DAILY_SLUG)?.days[0]?.title ?? null;
   const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes, stepsRes, dailyRes, monthSleepRes, monthFoodRes] = await Promise.all([
     supabase.from("diary_entries").select("id,meal,title,grams,servings,base_amount,kcal,protein,fat,carbs,fiber,sugar,salt").eq("day", day).order("id"),
     supabase.from("water_days").select("ml").eq("day", day).maybeSingle(),
@@ -63,12 +64,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     supabase.from("diary_entries").select("meal,title").eq("day", shiftDay(day, -1)).order("id"),
     isToday ? supabase.from("diary_entries").select("day,kcal").gte("day", weekStart).lte("day", now) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("water_days").select("day,ml").gte("day", weekStart).lte("day", now) : Promise.resolve({ data: [] }),
-    isToday ? supabase.from("workouts").select("id", { count: "exact", head: true }).gte("day", weekStart).lte("day", now) : Promise.resolve({ count: 0 }),
+    isToday ? supabase.from("workouts").select("id,workout_exercises!inner(workout_sets!inner(id))", { count: "exact", head: true }).gte("day", weekStart).lte("day", now) : Promise.resolve({ count: 0 }),
     isToday ? supabase.from("weight_entries").select("day,kg").gte("day", shiftDay(now, -45)).order("day") : Promise.resolve({ data: [] }),
     isToday ? supabase.from("sleep_entries").select("day,bed_time,wake_time,minutes,quality").lte("day", now).order("day", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("sleep_pending").select("started_at").maybeSingle() : Promise.resolve({ data: null }),
     isToday ? supabase.from("step_records").select("day,steps").gte("day", weekStart).lte("day", now) : Promise.resolve({ data: [] }),
-    isToday && dailyTitle ? supabase.from("workouts").select("id,day").eq("title", dailyTitle).gte("day", shiftDay(now, -120)).order("day", { ascending: false }) : Promise.resolve({ data: [] }),
+    isToday && dailyTitle ? supabase.from("workouts").select("id,day,title,workout_exercises!inner(workout_sets!inner(id))").in("title", STREAK_TITLES).gte("day", shiftDay(now, -120)).order("day", { ascending: false }) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("sleep_entries").select("day,minutes").gte("day", shiftDay(now, -29)).lt("day", now) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("diary_entries").select("day,kcal").gte("day", shiftDay(now, -29)).lt("day", now) : Promise.resolve({ data: [] }),
   ]);
@@ -79,7 +80,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const sleepFood = sleepFoodNote(nights.map((n) => ({ minutes: n.minutes, kcal: kcalByDay.get(n.day) ?? 0 })));
   const weekNights = nights.filter((n) => n.day >= weekStart);
   const sleepAvg = weekNights.length ? Math.round(weekNights.reduce((a, n) => a + n.minutes, 0) / weekNights.length) : null;
-  const dailyRows = (dailyRes.data ?? []) as { id: number; day: string }[];
+  const dailyRows = (dailyRes.data ?? []) as unknown as { id: number; day: string; title: string }[]; // только с записанными подходами
   const dailyDone = dailyRows.find((r) => r.day === now);
   const dailyDays = dailyStreak(dailyRows.map((r) => r.day), now, shiftDay);
   // Шаги приходят с часов; карточка появляется, когда есть хоть одна запись за неделю.
@@ -194,14 +195,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       {isToday && dailyTitle && (
         <section className="card daily flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="font-semibold text-accent">Моя ежедневная</h2>
-            <p className="text-sm">{dailyTitle} · {dailyDays > 0 ? `${dailyDays} ${daysWord(dailyDays)} подряд` : "серия не начата"}</p>
+            <h2 className="font-semibold text-accent">{swap && !dailyDone ? "Сегодня вместо ежедневной" : "Моя ежедневная"}</h2>
+            <p className="text-sm">{dailyDone?.title ?? dailyTitle} · {dailyDays > 0 ? `${dailyDays} ${daysWord(dailyDays)} подряд` : "серия не начата"}</p>
           </div>
-          {dailyDone ? (
-            <Link href="/workouts/daily" className="shrink-0 rounded-xl border border-accent px-4 py-2.5 text-sm font-semibold text-accent">Открыть ✓</Link>
-          ) : (
-            <Link href="/workouts/daily" className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">Начать</Link>
-          )}
+          <DailyAction done={dailyDone} swap={swap} className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent" />
         </section>
       )}
 

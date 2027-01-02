@@ -13,7 +13,7 @@ export async function AvatarCard({ focus = "body" }: { focus?: "body" | "sport" 
     getProfile(),
     supabase.from("weight_entries").select("kg").order("day", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("measurements").select("body_fat_pct").not("body_fat_pct", "is", null).order("day", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("workouts").select("id", { count: "exact", head: true }).gte("day", shiftDay(now, -27)).lte("day", now),
+    supabase.from("workouts").select("id,workout_exercises!inner(workout_sets!inner(id))", { count: "exact", head: true }).gte("day", shiftDay(now, -27)).lte("day", now),
   ]);
   // Картинки нарисованы для мужского телосложения; для женского персонажа пока нет.
   if (profile?.sex !== "male") return null;
