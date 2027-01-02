@@ -1,13 +1,29 @@
-// Готовые программы по общеизвестным методикам. Имён спортсменов здесь нет намеренно.
+// Готовые программы по общеизвестным методикам. Автор указан только там, где схема сверена с источником.
 // Упражнения — по точным названиям из общего справочника.
 
 export type ProgramItem = { exercise: string; plan: string };
 export type ProgramDay = { title: string; items: ProgramItem[]; circuit?: { rounds: number; rest: number } };
-export type Program = { slug: string; title: string; level: string; schedule: string; description: string; days: ProgramDay[] };
+export type Program = { slug: string; title: string; level: string; schedule: string; description: string; days: ProgramDay[]; video?: string; source?: string };
 
 const it = (exercise: string, plan: string): ProgramItem => ({ exercise, plan });
 
 export const PROGRAMS: Program[] = [
+  {
+    // Порядок, отдых и число кругов — из разбора видео; повторы у автора «до отказа», здесь они под максимум 8 подтягиваний и 12 на брусьях.
+    slug: "semenikhin-playground", title: "Площадка за 20 минут", level: "Денис Семенихин", schedule: "3 раза в неделю через день",
+    description: "Вся верхняя часть тела и ноги, нужны турник, низкая перекладина и брусья. Упражнения с пометкой «без отдыха» сразу переходят в следующее. Автор работает до отказа; повторы здесь рассчитаны от вашего максимума — 8 подтягиваний и 12 на брусьях — с запасом в один повтор. Когда оба круга даются на верхней границе, прибавляйте по повтору. В эти дни ежедневную тренировку не делайте.",
+    video: "https://www.youtube.com/watch?v=FVpMj2rEJnY",
+    source: "https://www.mentoday.ru/fitness/training/kak-trenirovatsya-s-sobstvennym-vesom-na-sportploshchadke-sovety-ot-denisa-semenihina/",
+    days: [
+      { title: "Площадка за 20 минут", circuit: { rounds: 2, rest: 90 }, items: [
+        it("Подтягивания", "6–7 · широким хватом, без отдыха"), it("Подтягивания узким обратным хватом", "3–4 · отдых 60 с"),
+        it("Австралийские подтягивания", "8–10 · отдых 90 с"),
+        it("Отжимания в упоре на турнике", "6–8 · без отдыха"), it("Пуловер на турнике", "5–6 · отдых 90 с"),
+        it("Отжимания узким хватом", "8–10 · без отдыха"), it("Отжимания на брусьях", "6–8 · отдых 90 с"),
+        it("Выпады назад в полуприседе", "10–12 на ногу"),
+      ] },
+    ],
+  },
   {
     slug: "full-body-3", title: "Всё тело, 3 раза в неделю", level: "Для начала", schedule: "Пн, Ср, Пт — дни A, B, C по очереди",
     description: "Каждая тренировка нагружает все основные мышцы. Отдых между подходами 1,5–2 минуты. Вес подбирайте так, чтобы в запасе оставалось 2 повтора.",
@@ -56,6 +72,12 @@ export const PROGRAMS: Program[] = [
     ],
   },
 ];
+
+// Нижняя граница повторов из плана круга — ею заполняем форму, чтобы подход записывался одним касанием.
+export function planReps(plan: string | null): number | null {
+  const m = /^(\d+)(?:–\d+)?(?:$| повтор| на ногу| ·)/.exec(plan ?? "");
+  return m ? Number(m[1]) : null;
+}
 
 export const findProgram = (slug: string) => PROGRAMS.find((p) => p.slug === slug) ?? null;
 
