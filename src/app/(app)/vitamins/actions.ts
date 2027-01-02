@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { today } from "@/lib/dates";
 import { isSlot } from "@/lib/supplements";
+import { recognizeJar, type JarResult } from "@/lib/jar-vision";
 
 const refresh = () => { revalidatePath("/"); revalidatePath("/vitamins"); };
 
@@ -27,6 +28,15 @@ export async function takeSlot(formData: FormData) {
   // Повторное нажатие второй стакан не добавляет.
   if (added?.length) await db.rpc("apply_op", { op: crypto.randomUUID(), kind: "water", p: { day, ml: 250 } });
   refresh();
+}
+
+// Фото банки: возвращает название и дозу для формы. Само фото не хранится.
+export async function readJar(dataUrl: string): Promise<JarResult> {
+  const db = await createClient();
+  const { data } = await db.auth.getUser();
+  const m = /^data:([a-z/]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  if (!data.user || !m || m[2].length > 3_900_000) return { status: "failed" };
+  return recognizeJar(m[2], m[1]);
 }
 
 export type SupplementState = { error?: string };

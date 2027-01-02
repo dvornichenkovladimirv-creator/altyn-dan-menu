@@ -59,7 +59,7 @@ export default async function VitaminsPage() {
 
       <section className="card">
         <h2 className="font-semibold">Проверить анализом</h2>
-        <p className="text-sm text-muted">Нехватку показывает анализ, а не самочувствие.</p>
+        <p className="text-sm text-muted">Сдавайте утром натощак, 8–12 часов без еды, воду можно. За сутки без жирного, алкоголя и тренировки. Витамин D не принимайте 3 дня до сдачи.</p>
         <ul className="mt-1 divide-y divide-line">
           {checks.map(({ title, last }) => (
             <li key={title}>
@@ -72,7 +72,7 @@ export default async function VitaminsPage() {
         </ul>
       </section>
 
-      <p className="px-1 text-xs text-muted">Это список для отметок, а не назначение. Дозу берите с банки или у врача; при болезнях и постоянных лекарствах сначала спросите врача. Пределы — NIH (США) и EFSA (Европа).</p>
+      <p className="px-1 text-xs text-muted">Это список для отметок, а не назначение. Фото банки читает сервис Claude, в приложении оно не хранится. Дозу берите с банки или у врача; при болезнях и постоянных лекарствах сначала спросите врача. Пределы — NIH (США) и EFSA (Европа).</p>
     </div>
   );
 }
