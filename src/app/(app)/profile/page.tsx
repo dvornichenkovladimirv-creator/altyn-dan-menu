@@ -11,7 +11,7 @@ import { almaty } from "@/lib/sleep";
 import { formatDay } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
-const DEFAULTS: ReminderSettings = { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8, sleep_enabled: true, sleep_hour: 22, workout_enabled: true, workout_hour: 18, weekly_enabled: true, weekly_hour: 19 };
+const DEFAULTS: ReminderSettings = { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8, sleep_enabled: true, sleep_hour: 22, workout_enabled: true, workout_hour: 18, weekly_enabled: true, weekly_hour: 19, supp_enabled: true, supp_morning: 9, supp_day: 13, supp_evening: 21 };
 
 // Открытый ключ подписи уведомлений выдаёт функция рассылки; он не секретный и меняется крайне редко.
 async function pushKey(): Promise<string | null> {
@@ -29,7 +29,7 @@ export default async function ProfilePage() {
   const supabase = await createClient();
   const [publicKey, { data: saved }, { data: importKey }, energy] = await Promise.all([
     isNew ? null : pushKey(),
-    supabase.from("reminders").select("water_enabled,water_from,water_to,water_step,weight_enabled,weight_hour,sleep_enabled,sleep_hour,workout_enabled,workout_hour,weekly_enabled,weekly_hour").maybeSingle(),
+    supabase.from("reminders").select("water_enabled,water_from,water_to,water_step,weight_enabled,weight_hour,sleep_enabled,sleep_hour,workout_enabled,workout_hour,weekly_enabled,weekly_hour,supp_enabled,supp_morning,supp_day,supp_evening").maybeSingle(),
     supabase.from("import_keys").select("key,last_used_at,last_result").maybeSingle(),
     loadEnergy(profile),
   ]);

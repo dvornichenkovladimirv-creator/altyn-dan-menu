@@ -18,6 +18,8 @@ import { PushHint } from "@/components/push-hint";
 import { EnergyHint } from "@/components/energy-hint";
 import { DAILY_SLUG, STREAK_TITLES, SWAP_SLUG, dailyStreak, findProgram, isSwapDay } from "@/lib/programs";
 import { DailyAction } from "@/components/daily-action";
+import { SupplementsToday } from "@/components/supplements-today";
+import type { Supplement } from "@/lib/supplements";
 import { STEP_GOAL, stepsByDay, stepsNote } from "@/lib/steps";
 import { almaty, formatSleep, hhmm, isFreshBedtime, verdict as sleepVerdict } from "@/lib/sleep";
 import { SleepForm } from "@/components/sleep-form";
@@ -57,7 +59,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   const weekStart = shiftDay(now, -6);
   const swap = isSwapDay(now), dailyTitle = findProgram(swap ? SWAP_SLUG : DAILY_SLUG)?.days[0]?.title ?? null;
-  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes, stepsRes, dailyRes, monthSleepRes, monthFoodRes] = await Promise.all([
+  const [entriesRes, waterRes, habitsRes, prevRes, weekFood, weekWater, weekWorkouts, weekWeights, sleepRes, pendingRes, stepsRes, dailyRes, monthSleepRes, monthFoodRes, suppRes] = await Promise.all([
     supabase.from("diary_entries").select("id,meal,title,grams,servings,base_amount,kcal,protein,fat,carbs,fiber,sugar,salt").eq("day", day).order("id"),
     supabase.from("water_days").select("ml").eq("day", day).maybeSingle(),
     isToday ? supabase.from("habits").select("id,title,kind,start_day,habit_marks(day)").eq("archived", false).order("id") : Promise.resolve({ data: [] }),
@@ -72,7 +74,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     isToday && dailyTitle ? supabase.from("workouts").select("id,day,title,workout_exercises!inner(workout_sets!inner(id))").in("title", STREAK_TITLES).gte("day", shiftDay(now, -120)).order("day", { ascending: false }) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("sleep_entries").select("day,minutes").gte("day", shiftDay(now, -29)).lt("day", now) : Promise.resolve({ data: [] }),
     isToday ? supabase.from("diary_entries").select("day,kcal").gte("day", shiftDay(now, -29)).lt("day", now) : Promise.resolve({ data: [] }),
+    isToday ? supabase.from("supplements").select("id,title,dose,slot,start_day,supplement_marks(day)").eq("archived", false).eq("supplement_marks.day", now).order("id") : Promise.resolve({ data: [] }),
   ]);
+  const supplements = (suppRes.data ?? []) as unknown as Supplement[];
   // Сон и еда за 30 дней: для каждой записанной ночи — калории того же дня (сегодня не берём, день не закончен).
   const nights = (monthSleepRes.data ?? []) as { day: string; minutes: number }[];
   const kcalByDay = new Map<string, number>();
@@ -203,6 +207,16 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       )}
 
       <WaterCard day={day} isToday={isToday} ml={water} goal={goal}><Art name="water" className="size-14 rounded-xl" size={56} /></WaterCard>
+
+      {supplements.length > 0 && (
+        <section className="card">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="font-semibold">Витамины</h2>
+            <Link href="/vitamins" className="shrink-0 py-1 text-sm font-semibold text-accent">Все</Link>
+          </div>
+          <SupplementsToday list={supplements} day={now} />
+        </section>
+      )}
 
       {isToday && (
         <section className="card rise-3">

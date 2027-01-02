@@ -23,7 +23,7 @@ export async function GET() {
   });
   const own = (table: string, columns: string) => fetchAll<Row>((a, b) => db.from(table).select(columns).not("owner_id", "is", null).order("id").range(a, b));
 
-  const [diary, weights, measures, sleep, water, steps, workouts, labs, marks, dishes, foods] = await Promise.all([
+  const [diary, weights, measures, sleep, water, steps, workouts, labs, marks, supps, dishes, foods] = await Promise.all([
     all("diary_entries", "day,meal,title,grams,servings,kcal,protein,fat,carbs,fiber,sugar,salt", "day", "id"),
     all("weight_entries", "day,kg", "day", "id"),
     all("measurements", `day,body_fat_estimated,${MEASURES.map((m) => m[0]).join(",")}`, "day", "id"),
@@ -33,6 +33,7 @@ export async function GET() {
     all("workouts", "id,day,title,note,workout_exercises(position,exercises(name),workout_sets(position,weight_kg,reps,minutes,distance_km))", "day", "id"),
     all("lab_results", "name,value,value_text,unit,ref_low,ref_high,ref_text,lab_reports!inner(day,lab_name)", "id"),
     all("habit_marks", "day,habits(title,kind)", "day", "habit_id"),
+    all("supplement_marks", "day,supplements(title,dose)", "day", "supplement_id"),
     own("recipes", "title,meal,servings,recipe_ingredients(grams,position,foods(name))"),
     own("foods", "name,kcal,protein,fat,carbs,fiber,sugar,salt,source_ref"),
   ]);
@@ -73,6 +74,7 @@ export async function GET() {
     },
     { name: "Анализы", head: ["Дата", "Лаборатория", "Показатель", "Значение", "Единица", "Референс от", "Референс до", "Референс текстом"], rows: labs.map((r): Cell[] => { const rep = r.lab_reports as Row; return [text(rep.day), text(rep.lab_name), text(r.name), num(r.value) ?? text(r.value_text), text(r.unit), num(r.ref_low), num(r.ref_high), text(r.ref_text)]; }).sort((a, b) => String(a[0]).localeCompare(String(b[0]))) },
     { name: "Привычки", head: ["Дата", "Привычка"], rows: marks.map((m) => [text(m.day), text((m.habits as Row | null)?.title)]) },
+    { name: "Витамины", head: ["Дата", "Что", "Доза"], rows: supps.map((m) => { const s = m.supplements as Row | null; return [text(m.day), text(s?.title), text(s?.dose)]; }) },
     { name: "Мои блюда", head: ["Блюдо", "Приём пищи", "Порций", "Продукт", "Граммы"], rows: dishes.flatMap((d) => byPosition(d.recipe_ingredients).map((i): Cell[] => [text(d.title), mealName(d.meal), num(d.servings), text((i.foods as Row | null)?.name), num(i.grams)])) },
     { name: "Мои продукты", head: ["Продукт", "Ккал на 100 г", "Белки", "Жиры", "Углеводы", "Клетчатка", "Сахар", "Соль", "Штрихкод"], rows: foods.map((f) => [text(f.name), num(f.kcal), num(f.protein), num(f.fat), num(f.carbs), num(f.fiber), num(f.sugar), num(f.salt), text(f.source_ref)]) },
   ];

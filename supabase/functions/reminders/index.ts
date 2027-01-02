@@ -1,4 +1,4 @@
-// Рассылка напоминаний (вода, взвешивание, сон, тренировка, итог недели) через Web Push. Работает в Supabase Edge Functions (Deno).
+// Рассылка напоминаний (вода, витамины, взвешивание, сон, тренировка, итог недели) через Web Push. Работает в Supabase Edge Functions (Deno).
 // GET  — открытый ключ для подписки браузера.
 // POST с заголовком x-cron-secret — плановый запуск раз в час (pg_cron).
 // POST с Authorization пользователя — тестовое уведомление ему самому.
@@ -83,25 +83,31 @@ async function runHourly() {
   const users = [...byUser.keys()];
   if (!users.length) return { hour, users: 0, sent: 0, failed: 0 };
 
-  const [{ data: settings }, { data: profiles }, { data: water }, { data: weights }, { data: slept }, { data: trained }] = await Promise.all([
+  const [{ data: settings }, { data: profiles }, { data: water }, { data: weights }, { data: slept }, { data: trained }, { data: supps }] = await Promise.all([
     db.from("reminders").select("*").in("user_id", users),
     db.from("profiles").select("id,weight_kg").in("id", users),
     db.from("water_days").select("user_id,ml").eq("day", day).in("user_id", users),
     db.from("weight_entries").select("user_id").eq("day", day).in("user_id", users),
     db.from("sleep_entries").select("user_id").eq("day", day).in("user_id", users),
     db.from("workouts").select("user_id,workout_exercises!inner(workout_sets!inner(id))").eq("day", day).in("user_id", users),
+    db.from("supplements").select("user_id,title,slot,supplement_marks(day)").eq("archived", false).eq("supplement_marks.day", day).in("user_id", users).order("id"),
   ]);
 
   let sent = 0, failed = 0;
   for (const user of users) {
     // Без сохранённых настроек действуют значения по умолчанию.
-    const s = (settings ?? []).find((r) => r.user_id === user) ?? { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8, sleep_enabled: true, sleep_hour: 22, workout_enabled: true, workout_hour: 18, weekly_enabled: true, weekly_hour: 19 };
+    const s = (settings ?? []).find((r) => r.user_id === user) ?? { water_enabled: true, water_from: 9, water_to: 21, water_step: 2, weight_enabled: true, weight_hour: 8, sleep_enabled: true, sleep_hour: 22, workout_enabled: true, workout_hour: 18, weekly_enabled: true, weekly_hour: 19, supp_enabled: true, supp_morning: 9, supp_day: 13, supp_evening: 21 };
     const notes: Note[] = [];
 
     if (s.water_enabled && hour >= s.water_from && hour <= s.water_to && (hour - s.water_from) % s.water_step === 0) {
       const goal = waterGoal((profiles ?? []).find((p) => p.id === user)?.weight_kg ?? null);
       const drunk = (water ?? []).find((w) => w.user_id === user)?.ml ?? 0;
       if (drunk < goal) notes.push({ title: "Выпейте воды", body: `Сегодня ${litres(drunk)} из ${litres(goal)} л`, url: "/", tag: "water" });
+    }
+    // Витамины: в час приёма перечисляем то, что ещё не отмечено.
+    if (s.supp_enabled) {
+      const due = (supps ?? []).filter((x) => x.user_id === user && !x.supplement_marks.length && hour === s[`supp_${x.slot}`]).map((x) => x.title);
+      if (due.length) notes.push({ title: "Примите витамины", body: `${due.join(", ")} — и стакан воды`, url: "/", tag: "supplements" });
     }
     if (s.weight_enabled && hour === s.weight_hour && !(weights ?? []).some((w) => w.user_id === user)) {
       notes.push({ title: "Взвесьтесь", body: "Запишите вес — график покажет тренд", url: "/body", tag: "weight" });
