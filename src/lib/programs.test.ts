@@ -8,7 +8,7 @@ const catalog = new Set(
   [...fs.readFileSync(new URL("../../supabase/seed/exercises.sql", import.meta.url), "utf8").matchAll(/'([^'|]+)\|[^'|]+\|(?:strength|cardio)'/g)].map((m) => m[1]),
 );
 
-test("справочник прочитан", () => assert.equal(catalog.size, 54));
+test("справочник прочитан", () => assert.equal(catalog.size, 60));
 
 test("у каждого упражнения справочника есть техника, и наоборот", () => {
   for (const name of catalog) assert.ok(GUIDES[name], `нет техники: ${name}`);
@@ -61,4 +61,12 @@ test("серия ежедневной тренировки", async () => {
   assert.equal(dailyStreak(["2026-12-24", "2026-12-25"], "2026-12-26", shiftDay), 2); // сегодня ещё не сделана
   assert.equal(dailyStreak(["2026-12-22", "2026-12-24"], "2026-12-26", shiftDay), 0);
   assert.equal(dailyStreak([], "2026-12-26", shiftDay), 0);
+});
+
+test("повторы из плана для заполнения формы", async () => {
+  const { planReps } = await import("./programs.ts");
+  assert.equal(planReps("6–7 · без отдыха"), 6);
+  assert.equal(planReps("15 повторов"), 15);
+  assert.equal(planReps("10 на ногу"), 10);
+  for (const p of ["30 с", "5 мин разминка", "3 × 8–10", "максимум", null]) assert.equal(planReps(p), null);
 });

@@ -8,6 +8,7 @@ import { deleteSet, deleteWorkout, removeExercise } from "../actions";
 import { ExercisePicker, SetForm, WorkoutMeta } from "./forms";
 import { RestTimer } from "./timer";
 import { ExerciseGuide } from "../guide";
+import { PROGRAMS, planReps } from "@/lib/programs";
 
 type DbSet = SetRow & { id: number; position: number };
 type Item = { id: number; position: number; plan: string | null; exercise_id: number; exercises: { name: string; kind: "strength" | "cardio" } | null; workout_sets: DbSet[] };
@@ -40,6 +41,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
 
   const { data: catalog } = await supabase.from("exercises").select("id,name,muscle,kind,owner_id").order("id");
   const exercises = (catalog ?? []).map((e) => ({ id: e.id as number, name: e.name as string, muscle: e.muscle as string, kind: e.kind as string, own: e.owner_id != null }));
+  const video = PROGRAMS.find((p) => p.days.some((d) => d.title === w.title))?.video;
   const total = volume(items.flatMap((i) => i.workout_sets));
 
   return (
@@ -57,9 +59,10 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
         <section className="card">
           <h2 className="font-semibold">Круговая тренировка · {w.circuit_rounds} круга</h2>
           <p className="text-sm text-muted">
-            Выполняйте упражнения подряд сверху вниз без отдыха — это один круг. После круга отдохните и повторите.
-            Записывайте по одному подходу каждого упражнения за круг.
+            Выполняйте упражнения подряд сверху вниз — это один круг. Внутри круга отдыхайте, только если отдых указан в плане. После круга отдохните и повторите.
+            Записывайте по одному подходу каждого упражнения за круг: повторы уже подставлены, остаётся нажать «+».
           </p>
+          {video && <a href={video} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-semibold text-accent">Видео автора ›</a>}
         </section>
       )}
       {items.length > 0 && <RestTimer seconds={w.rest_seconds ?? 90} />}
@@ -73,7 +76,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
         const tip = prev ? nextTip(prev, item.plan, daysAgo) : null;
         // Пока подходов нет, форму заполняем подсказкой; дальше — последним записанным подходом.
         const last = !sets.length && tip?.set && kind !== "cardio" ? { a: str(tip.set.weight_kg), b: String(tip.set.reps) } : kind === "cardio" ? { a: str(seed?.minutes ?? null), b: str(seed?.distance_km ?? null) }
-          : { a: str(seed?.weight_kg ?? null), b: seed?.reps != null ? String(seed.reps) : "" };
+          : { a: str(seed?.weight_kg ?? null), b: String(seed?.reps ?? (w.circuit_rounds ? planReps(item.plan) : null) ?? "") };
         return (
           <section key={item.id} className="card">
             <div className="flex items-start justify-between gap-2">

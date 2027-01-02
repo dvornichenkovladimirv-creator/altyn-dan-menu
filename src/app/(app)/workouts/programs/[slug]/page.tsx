@@ -17,7 +17,11 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
           <p className="text-sm text-muted">{program.level} · {program.schedule}</p>
         </div>
       </header>
-      <p className="card text-sm">{program.description}</p>
+      <div className="card space-y-3 text-sm">
+        <p>{program.description}</p>
+        {program.video && <a href={program.video} target="_blank" rel="noreferrer" className="btn !bg-surface !text-accent border border-accent !shadow-none">Смотреть видео автора</a>}
+        {program.source && <p className="text-xs text-muted">Схема взята из <a href={program.source} target="_blank" rel="noreferrer" className="underline underline-offset-4">разбора Men Today</a>.</p>}
+      </div>
 
       {program.days.map((day, index) => (
         <section key={day.title} className="card">
@@ -28,7 +32,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
               <li key={i} className="py-2.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">{item.exercise}</span>
-                  <span className="shrink-0 text-sm text-muted">{item.plan}</span>
+                  <span className="max-w-[55%] text-right text-sm text-muted">{item.plan}</span>
                 </div>
                 <ExerciseGuide name={item.exercise} />
               </li>

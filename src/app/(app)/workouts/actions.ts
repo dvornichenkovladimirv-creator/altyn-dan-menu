@@ -97,6 +97,9 @@ export async function startProgramDay(formData: FormData) {
   if (!program || !day) return;
   if (program.slug === DAILY_SLUG) redirect("/workouts/daily"); // создастся с первым подходом
   const supabase = await createClient();
+  // Повторное нажатие открывает уже начатую сегодня тренировку, а не создаёт вторую.
+  const { data: started } = await supabase.from("workouts").select("id").eq("day", today()).eq("title", day.title).order("id").limit(1).maybeSingle();
+  if (started) redirect(`/workouts/${started.id}`);
   const names = [...new Set(day.items.map((i) => i.exercise))];
   const { data: found } = await supabase.from("exercises").select("id,name").is("owner_id", null).in("name", names);
   const ids = new Map((found ?? []).map((e) => [e.name as string, e.id as number]));

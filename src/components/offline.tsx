@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { dropOps, flush, useOnline, useOps } from "@/lib/outbox";
+import { dropOps, flush, pendingCount, useOnline, useOps } from "@/lib/outbox";
 
 // Экраны, которые нужны без сети. Их свежую копию держит сервис-воркер.
 const KEEP = /^\/(workouts(\/(\d+|daily))?)?$/;
@@ -32,6 +32,8 @@ export function Offline() {
     const ids = sent.current; sent.current = [];
     changed.current = true;
     dropOps(ids);
+    // Пока шла отправка, могли добавить ещё: остаток отправляем сразу, не дожидаясь повтора по таймеру.
+    if (pendingCount()) window.dispatchEvent(new Event("outbox"));
   }, [refreshing]);
 
   useEffect(() => {
